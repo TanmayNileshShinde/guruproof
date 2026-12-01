@@ -58,42 +58,61 @@ const CircularLinkedListScene: React.FC<{
   const ringRef = useRef<THREE.Group>(null!);
   const statusColor = isError ? COLORS.crimson : isFixedMode ? COLORS.emerald : COLORS.sky;
 
-  const nodes = useMemo(
-    () => [
-      { id: "10", tag: "HEAD", pos: [-1.8, 0.3, 0] as [number, number, number] },
-      { id: "20", tag: "NODE 2", pos: [0, 0.72, 0] as [number, number, number] },
-      { id: "30", tag: "TAIL", pos: [1.8, 0.3, 0] as [number, number, number] },
-    ],
-    []
-  );
+  const showNewNode = stepIndex >= 1 || isFixedMode;
+
+  const nodes = useMemo(() => {
+    if (!showNewNode) {
+      return [
+        { id: "10", tag: "HEAD", pos: [-1.7, 0.25, 0] as [number, number, number] },
+        { id: "20", tag: "NODE 2", pos: [0, 0.72, 0] as [number, number, number] },
+        { id: "30", tag: "TAIL", pos: [1.7, 0.25, 0] as [number, number, number] },
+      ];
+    }
+    return [
+      { id: "5", tag: isError || isFixedMode ? "HEAD (NEW)" : "NEW", pos: [-2.1, -0.05, 0] as [number, number, number] },
+      { id: "10", tag: isError || isFixedMode ? "OLD HEAD" : "HEAD", pos: [-0.7, 0.65, 0] as [number, number, number] },
+      { id: "20", tag: "NODE 2", pos: [0.7, 0.65, 0] as [number, number, number] },
+      { id: "30", tag: "TAIL", pos: [2.1, -0.05, 0] as [number, number, number] },
+    ];
+  }, [showNewNode, isError, isFixedMode]);
 
   useFrame((state, delta) => {
     if (ringRef.current) {
-      ringRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.12;
-      ringRef.current.position.y = -0.25 + Math.sin(state.clock.elapsedTime * 1.1) * 0.04 * (1 + delta * 0);
+      ringRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.1;
+      ringRef.current.position.y = -0.2 + Math.sin(state.clock.elapsedTime * 1.1) * 0.04 * (1 + delta * 0);
     }
   });
 
   const activeNodeIdx = Math.min(stepIndex, nodes.length - 1);
 
   return (
-    <group ref={ringRef} position={[0, -0.25, 0]}>
+    <group ref={ringRef} position={[0, -0.2, 0]}>
       {nodes.map((node, idx) => {
-        const isTarget = idx === activeNodeIdx || (isError && idx === 2);
-        const nodeColor = isError && idx === 2 ? COLORS.crimson : isTarget ? statusColor : COLORS.steel;
+        const isTail = idx === nodes.length - 1;
+        const isTarget = idx === activeNodeIdx || (isError && isTail);
+        const nodeColor =
+          isError && isTail
+            ? COLORS.crimson
+            : idx === 0 && showNewNode
+              ? isFixedMode
+                ? COLORS.emerald
+                : COLORS.sky
+              : isTarget
+                ? statusColor
+                : COLORS.steel;
         return (
           <group key={node.id} position={node.pos}>
             <mesh castShadow>
-              <boxGeometry args={[0.95, 0.7, 0.65]} />
+              <boxGeometry args={[0.82, 0.62, 0.6]} />
               <meshStandardMaterial
                 color={nodeColor}
                 metalness={0.65}
                 roughness={0.25}
-                emissive={isTarget ? nodeColor : "#000000"}
-                emissiveIntensity={isTarget ? 0.35 : 0}
+                emissive={isTarget || (idx === 0 && showNewNode) ? nodeColor : "#000000"}
+                emissiveIntensity={isTarget || (idx === 0 && showNewNode) ? 0.35 : 0}
               />
             </mesh>
-            <Html position={[0, 0.56, 0]} center distanceFactor={8}>
+            <Html position={[0, 0.52, 0]} center distanceFactor={8}>
               <div className="pointer-events-none select-none whitespace-nowrap rounded border border-white/15 bg-[#07080d]/90 px-1.5 py-0.5 font-mono text-[10px] text-[#eef0f5] shadow">
                 {node.tag}: {node.id}
               </div>
@@ -102,32 +121,24 @@ const CircularLinkedListScene: React.FC<{
         );
       })}
 
-      {/* 10 -> 20 */}
-      <Line
-        points={[
-          [-1.3, 0.3, 0],
-          [-0.5, 0.72, 0],
-        ]}
-        color={COLORS.sky}
-        lineWidth={2.5}
-      />
-      {/* 20 -> 30 */}
-      <Line
-        points={[
-          [0.5, 0.72, 0],
-          [1.3, 0.3, 0],
-        ]}
-        color={COLORS.sky}
-        lineWidth={2.5}
-      />
+      {/* Sequential forward links */}
+      {nodes.slice(0, -1).map((node, idx) => (
+        <Line
+          key={`link-${node.id}`}
+          points={[node.pos, nodes[idx + 1].pos]}
+          color={COLORS.sky}
+          lineWidth={2.5}
+        />
+      ))}
 
-      {/* tail.next pointer: stale link in buggy state vs loop back to HEAD in fixed state */}
-      {isError ? (
+      {/* tail.next pointer: stale link to 10 (skipping 5!) vs circular loop back to new HEAD (5) */}
+      {isError && showNewNode ? (
         <group>
           <Line
             points={[
-              [1.8, -0.1, 0],
-              [1.8, -0.9, 0],
+              [2.1, -0.35, 0],
+              [0.9, -0.85, 0.25],
+              [-0.7, 0.35, 0],
             ]}
             color={COLORS.crimson}
             lineWidth={3}
@@ -135,19 +146,9 @@ const CircularLinkedListScene: React.FC<{
             dashSize={0.14}
             gapSize={0.08}
           />
-          <mesh position={[1.8, -1.08, 0]}>
-            <octahedronGeometry args={[0.22, 0]} />
-            <meshStandardMaterial
-              color={COLORS.crimson}
-              emissive={COLORS.crimson}
-              emissiveIntensity={0.7}
-              metalness={0.4}
-              roughness={0.3}
-            />
-          </mesh>
-          <Html position={[1.55, -1.45, 0]} center distanceFactor={8}>
+          <Html position={[0.7, -1.08, 0.25]} center distanceFactor={8}>
             <div className="pointer-events-none select-none whitespace-nowrap rounded border border-[#e5484d]/50 bg-[#e5484d]/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#fca5a5]">
-              Stale: 30.next ≠ new HEAD
+              BUG: 30.next → 10 (Skipped 5!)
             </div>
           </Html>
         </group>
@@ -155,16 +156,15 @@ const CircularLinkedListScene: React.FC<{
         <group>
           <Line
             points={[
-              [1.8, -0.1, 0],
-              [1.1, -0.75, 0.25],
-              [0, -0.95, 0.35],
-              [-1.1, -0.75, 0.25],
-              [-1.8, -0.1, 0],
+              [nodes[nodes.length - 1].pos[0], nodes[nodes.length - 1].pos[1] - 0.3, 0],
+              [0.9, -0.95, 0.3],
+              [-0.9, -0.95, 0.3],
+              [nodes[0].pos[0], nodes[0].pos[1] - 0.3, 0],
             ]}
             color={isFixedMode ? COLORS.emerald : COLORS.sky}
             lineWidth={3}
           />
-          <Html position={[0, -1.2, 0.35]} center distanceFactor={8}>
+          <Html position={[0, -1.2, 0.3]} center distanceFactor={8}>
             <div
               className={`pointer-events-none select-none whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                 isFixedMode
@@ -172,7 +172,7 @@ const CircularLinkedListScene: React.FC<{
                   : "border-[#38bdf8]/40 bg-[#38bdf8]/15 text-[#7dd3fc]"
               }`}
             >
-              tail.next → HEAD (Circular)
+              tail.next → HEAD ({nodes[0].id})
             </div>
           </Html>
         </group>
@@ -455,6 +455,7 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
           />
           <Suspense fallback={null}>
             <Environment preset="city" />
+            <gridHelper args={[12, 16, "#1f2937", "#101521"]} position={[0, -1.55, 0]} />
             {renderScene()}
           </Suspense>
           <OrbitControls

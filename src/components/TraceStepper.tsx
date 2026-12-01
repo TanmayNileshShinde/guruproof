@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { AlertCircle, Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertCircle, Check, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { VisualTraceStep } from "../types";
 import { MemoryTrace3D } from "./MemoryTrace3D";
 
@@ -18,14 +18,24 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<"buggy" | "fixed">(showFixedTrace ? "fixed" : "buggy");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(false);
 
   useEffect(() => {
     setViewMode(showFixedTrace ? "fixed" : "buggy");
     setActiveIndex(0);
+    setAutoPlay(false);
   }, [showFixedTrace, buggyTrace]);
 
   const steps = viewMode === "fixed" ? fixedTrace : buggyTrace;
   const current = steps[activeIndex] || steps[0];
+
+  useEffect(() => {
+    if (!autoPlay || steps.length <= 1) return;
+    const id = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % steps.length);
+    }, 1600);
+    return () => window.clearInterval(id);
+  }, [autoPlay, steps.length]);
 
   if (!steps.length || !current) return null;
 
@@ -133,25 +143,55 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
           {current.state}
         </pre>
 
-        <div className="mt-3 flex items-center justify-end gap-2">
+        <div className="mt-3 flex items-center justify-between gap-2">
           <button
             type="button"
-            disabled={activeIndex === 0}
-            onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
-            className="ease-unslop inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] px-2.5 text-[12px] text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5] active:scale-[0.98] disabled:opacity-40"
+            onClick={() => setAutoPlay((p) => !p)}
+            className={`ease-unslop inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] transition-colors duration-150 active:scale-[0.98] ${
+              autoPlay
+                ? "border-[#38bdf8]/50 bg-[#38bdf8]/15 text-[#38bdf8]"
+                : "border-[#eef0f5]/[0.08] bg-[#1a1e28] text-[#a3a9b8] hover:text-[#eef0f5]"
+            }`}
           >
-            <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-            Prev
+            {autoPlay ? (
+              <>
+                <Pause className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>Pause 3D</span>
+              </>
+            ) : (
+              <>
+                <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <span>Auto-step 3D</span>
+              </>
+            )}
           </button>
-          <button
-            type="button"
-            disabled={activeIndex >= steps.length - 1}
-            onClick={() => setActiveIndex((i) => Math.min(steps.length - 1, i + 1))}
-            className="ease-unslop inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] px-2.5 text-[12px] text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5] active:scale-[0.98] disabled:opacity-40"
-          >
-            Next
-            <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={activeIndex === 0}
+              onClick={() => {
+                setAutoPlay(false);
+                setActiveIndex((i) => Math.max(0, i - 1));
+              }}
+              className="ease-unslop inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] px-2.5 text-[12px] text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5] active:scale-[0.98] disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={activeIndex >= steps.length - 1}
+              onClick={() => {
+                setAutoPlay(false);
+                setActiveIndex((i) => Math.min(steps.length - 1, i + 1));
+              }}
+              className="ease-unslop inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] px-2.5 text-[12px] text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5] active:scale-[0.98] disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
       </div>
     </div>
