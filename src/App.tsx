@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { tutorApi } from "./api";
 import { EvalSuiteView } from "./components/EvalSuiteView";
+import { HeroOrb3D, TutorStageStatus } from "./components/HeroOrb3D";
 import { TraceStepper } from "./components/TraceStepper";
 import {
   DiagnosticResponse,
@@ -126,6 +127,12 @@ export function App() {
 
   const codeLines = useMemo(() => editorCode.split(/\r?\n/), [editorCode]);
   const highlightedLine = diagnosis?.brokenLine ?? activeTopic?.bugLine ?? 1;
+
+  const orbStatus: TutorStageStatus = useMemo(() => {
+    if (masteryReport?.verdict === "VERIFIED MASTERY" || fixResult?.passed) return "verified";
+    if (diagnosis) return diagnosis.preCorrect ? "diagnosed" : "error";
+    return "idle";
+  }, [masteryReport, fixResult, diagnosis]);
 
   useEffect(() => {
     let mounted = true;
@@ -376,8 +383,30 @@ export function App() {
           <EvalSuiteView report={evalReport} loading={evalLoading} onRefresh={handleRefreshEvals} />
         ) : (
           <div className="space-y-6">
-            {/* Lab selector bar */}
+            {/* Interactive 3D Tutor Hero & Lab selector bar */}
             <section className="rounded-[14px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-5">
+              <div className="mb-4 grid grid-cols-1 items-center gap-4 border-b border-[#eef0f5]/[0.06] pb-4 lg:grid-cols-12">
+                <div className="lg:col-span-9">
+                  <div className="flex flex-wrap items-center gap-2 text-[12px] font-mono text-[#38bdf8]">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
+                    <span>HOMINGO HACKATHON · TRACK C3 · REACT THREE FIBER 3D LAB</span>
+                  </div>
+                  <h2 className="mt-1 text-[20px] font-semibold tracking-[-0.01em] text-[#eef0f5]">
+                    {activeTopic?.title || "Interactive Socratic DSA Tutor"}
+                  </h2>
+                  <p className="mt-1 text-[13px] text-[#a3a9b8]">
+                    {orbStatus === "verified"
+                      ? "Mastery verified! Inspect the 3D execution trace or advance to the next lab."
+                      : orbStatus === "error"
+                        ? "Misconception detected — explore the 3D memory state and Socratic hints below."
+                        : "Select a DSA lab, run the diagnostic pre-test, and inspect live 3D memory states."}
+                  </p>
+                </div>
+                <div className="flex items-center justify-end lg:col-span-3">
+                  <HeroOrb3D status={orbStatus} className="h-[112px] w-full max-w-[240px]" />
+                </div>
+              </div>
+
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-[13px] font-medium text-[#a3a9b8]">
                   Diagnostic DSA curriculum
@@ -568,6 +597,7 @@ export function App() {
 
                       {/* Visual Memory Trace Moment */}
                       <TraceStepper
+                        topicId={diagnosis.topicId}
                         buggyTrace={diagnosis.visualTrace}
                         fixedTrace={activeTopic.visualTraceFixed}
                         showFixedTrace={Boolean(fixResult?.passed)}
