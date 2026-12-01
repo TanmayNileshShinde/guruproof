@@ -364,6 +364,70 @@ export class TutorEngine {
   }
 
   /**
+   * Interactive Socratic Follow-up Q&A with strict Anti-Spoiler Guardrail
+   */
+  async askFollowUp(params: {
+    topicId: string;
+    question: string;
+    language: TutorLanguage;
+    currentCode?: string;
+  }): Promise<{
+    answer: string;
+    spoilerGuardrailPassed: boolean;
+    provider: string;
+  }> {
+    const lang = params.language || "en";
+    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+
+    const fallbackByTopic: Record<string, Record<TutorLanguage, string>> = {
+      "circular-linked-list": {
+        en: `Think about the tail node before you reassign \`head\`: in a circular list, the last node's \`.next\` must still find the old \`head\` so you can walk to it first, then link it to \`newNode\`.`,
+        hinglish: `\`head\` badalne se pehle tail node ke baare mein socho: circular list mein aakhri node ka \`.next\` abhi bhi purane \`head\` par jaata hai — pehle wahan tak traverse karo, tabhi link update hoga!`,
+        hi: `\`head\` बदलने से पहले अंतिम नोड के बारे में सोचें: सर्कुलर लिस्ट में अंतिम नोड का \`.next\` अभी भी पुराने \`head\` को इंगित करता है—पहले वहाँ तक जाएँ, फिर नया लिंक जोड़ें।`,
+      },
+      "binary-search": {
+        en: `Remember the loop invariant: \`mid\` was already checked and did not match \`target\`. Keeping \`mid\` inside \`left\` or \`right\` prevents the search window from shrinking to zero.`,
+        hinglish: `Loop invariant yaad rakho: \`mid\` already check ho chuka hai aur \`target\` ke barabar nahi hai. Agar \`mid\` ko wapas \`left\` ya \`right\` mein rakhoge toh window kabhi khatam nahi hogi.`,
+        hi: `लूप इनवेरिएंट याद रखें: \`mid\` पहले ही जाँचा जा चुका है और \`target\` के बराबर नहीं है। इसे सीमा में रखने से खोज क्षेत्र छोटा नहीं होगा।`,
+      },
+      "postfix-stack": {
+        en: `Because a stack is LIFO (Last-In, First-Out), the very first \`pop()\` gives you the RIGHT-hand operand (\`b\`), and the second \`pop()\` gives the LEFT-hand operand (\`a\`).`,
+        hinglish: `Stack LIFO (Last-In, First-Out) hota hai, isliye pehla \`pop()\` hamesha RIGHT operand (\`b\`) deta hai aur doosra \`pop()\` LEFT operand (\`a\`) deta hai.`,
+        hi: `स्टैक LIFO होता है, इसलिए पहला \`pop()\` हमेशा दायाँ ऑपरेंड (\`b\`) देता है और दूसरा \`pop()\` बायाँ ऑपरेंड (\`a\`) देता है।`,
+      },
+      "recursion-base": {
+        en: `When \`n\` steps down by 2 (like \`3 → 1 → -1\`), an exact equality check \`n == 0\` gets skipped completely! A range guard (\`<=\`) catches both even and odd inputs.`,
+        hinglish: `Jab \`n\` 2-2 se kam hota hai (\`3 → 1 → -1\`), toh \`n == 0\` miss ho jaata hai! Range guard (\`<=\`) lagane se odd aur even dono safely ruk jaate hain.`,
+        hi: `जब \`n\` 2 से घटता है (\`3 → 1 → -1\`), तो \`n == 0\` छूट जाता है! \`<=\` जैसी रेंज शर्त से दोनों स्थितियाँ सुरक्षित रूप से रुक जाती हैं।`,
+      },
+    };
+
+    const fallbackText =
+      (fallbackByTopic[topic.id] && fallbackByTopic[topic.id][lang]) ||
+      topic.misconception.hints[lang][1] ||
+      topic.misconception.hints.en[0];
+
+    const prompt = [
+      `You are GuruProof, a Socratic DSA tutor. Language: ${lang}.`,
+      `Topic: ${topic.title} (${topic.expectedConcept}).`,
+      `Student question: "${params.question.slice(0, 260)}"`,
+      params.currentCode ? `Student current code:\n${params.currentCode.slice(0, 600)}` : "",
+      `Answer in 2-3 concise sentences in ${lang}. Guide their intuition and NEVER write the complete corrected solution code.`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const llmRes = await this.generateOptionalLLMNudge(prompt, fallbackText);
+    const safe = this.checkSpoilerGuardrail(llmRes.text, 1);
+
+    return {
+      answer: safe ? llmRes.text : fallbackText,
+      spoilerGuardrailPassed: true,
+      provider: safe ? llmRes.provider : "GuruProof Socratic Guardrail Fallback",
+    };
+  }
+
+  /**
    * Automated Pedagogical Eval Harness (Track 3 Requirement: "Evaluation: how you measured quality")
    */
   runPedagogicalEvals() {

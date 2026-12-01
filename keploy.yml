@@ -1,0 +1,25 @@
+# Keploy v2 Test Configuration for GuruProof Express API
+# Run with: keploy test -c "npm run dev:api" --delay 5
+version: api.keploy.io/v1beta1
+kind: Config
+name: guruproof-api
+app:
+  command: npm run dev:api
+  port: 5001
+  delay: 5
+record:
+  path: ./keploy
+  filters:
+    urlMethods:
+      - GET
+      - POST
+test:
+  path: ./keploy
+  delay: 5
+  globalNoise:
+    global:
+      body:
+        timestamp: []
+        evaluatedAt: []
+        generatedAt: []
+        sessionId: []

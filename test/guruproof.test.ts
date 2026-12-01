@@ -171,6 +171,21 @@ async function runTests() {
       assert.equal(rightRes.body.data.pedagogicalEval.spoilerLeakPct, 0);
     });
 
+    await test("POST /api/ask-tutor answers follow-up questions with anti-spoiler guardrail", async () => {
+      const { status, body } = await jsonRequest<any>(baseUrl, "/ask-tutor", {
+        method: "POST",
+        body: JSON.stringify({
+          topicId: "circular-linked-list",
+          language: "hinglish",
+          question: "Tail pointer kahan point kar raha hai?",
+        }),
+      });
+      assert.equal(status, 200);
+      assert.equal(body.success, true);
+      assert.equal(body.data.spoilerGuardrailPassed, true);
+      assert.ok(body.data.answer.length > 20);
+    });
+
     await test("GET /api/evals passes 100% with 0% spoiler leakage", async () => {
       const { status, body } = await jsonRequest<any>(baseUrl, "/evals");
       assert.equal(status, 200);

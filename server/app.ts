@@ -85,6 +85,24 @@ router.post("/transfer-check", (req, res) => {
   }
 });
 
+router.post("/ask-tutor", async (req, res) => {
+  try {
+    const { topicId, question, language, currentCode } = req.body || {};
+    if (!topicId || typeof question !== "string" || !question.trim()) {
+      return res.status(400).json({ success: false, error: "topicId and question are required" });
+    }
+    const result = await tutorEngine.askFollowUp({
+      topicId,
+      question: question.trim(),
+      language: (language as TutorLanguage) || "en",
+      currentCode,
+    });
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 router.get("/evals", (req, res) => {
   res.json({ success: true, data: tutorEngine.runPedagogicalEvals() });
 });
