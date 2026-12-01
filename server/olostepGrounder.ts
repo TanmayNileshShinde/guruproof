@@ -35,10 +35,17 @@ export class OlostepGrounder {
 
       const links = response.data?.result?.links || [];
       if (Array.isArray(links) && links.length > 0) {
-        return links.slice(0, 3).map((item: any) => ({
+        const topLinks = links.slice(0, 3);
+        const enrichedTop = await this.scrapeTopSnippet(topLinks[0]?.url);
+        return topLinks.map((item: any, idx: number) => ({
           title: item.title || "Technical Reference",
           url: item.url,
-          snippet: (item.description || item.snippet || "Verified technical documentation via Olostep search.")
+          snippet: (
+            (idx === 0 && enrichedTop) ||
+            item.description ||
+            item.snippet ||
+            "Verified technical documentation via Olostep search."
+          )
             .replace(/\s+/g, " ")
             .trim()
             .slice(0, 180),
@@ -49,6 +56,31 @@ export class OlostepGrounder {
     } catch (err: any) {
       console.warn("Olostep grounder fallback:", err?.message);
       return this.getFallbackCitations(query);
+    }
+  }
+
+  /**
+   * Optional /v1/scrapes enrichment for the top search result URL
+   */
+  private async scrapeTopSnippet(url?: string): Promise<string | null> {
+    if (!url || !this.apiKey) return null;
+    try {
+      const res = await axios.post(
+        "https://api.olostep.com/v1/scrapes",
+        { url_to_scrape: url, formats: ["markdown"] },
+        {
+          headers: {
+            Authorization: `Bearer ${this.apiKey}`,
+            "Content-Type": "application/json",
+          },
+          timeout: 8000,
+        }
+      );
+      const md: string = res.data?.result?.markdown_content || "";
+      const clean = md.replace(/[#>*`[\]()]/g, " ").replace(/\s+/g, " ").trim();
+      return clean.length > 40 ? clean.slice(0, 180) : null;
+    } catch {
+      return null;
     }
   }
 

@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { CURRICULUM_TOPICS, TutorLanguage } from "./curriculum";
+import { dispatchMasteryEvent } from "./n8nWebhook";
 import { tutorEngine } from "./tutorEngine";
 
 const app = express();
@@ -19,6 +20,7 @@ router.get("/health", (req, res) => {
       olostep: Boolean(process.env.OLOSTEP_API_KEY),
       gemini: Boolean(process.env.GEMINI_API_KEY),
       groq: Boolean(process.env.GROQ_API_KEY),
+      n8n: Boolean(process.env.N8N_WEBHOOK_URL),
     },
     timestamp: new Date().toISOString(),
   });
@@ -76,6 +78,7 @@ router.post("/transfer-check", (req, res) => {
       selectedIndex,
       language: (language as TutorLanguage) || "en",
     });
+    void dispatchMasteryEvent(report);
     res.json({ success: true, data: report });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
