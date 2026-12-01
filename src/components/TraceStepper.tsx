@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { AlertCircle, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { VisualTraceStep } from "../types";
+import { MemoryTrace3D } from "./MemoryTrace3D";
 
 interface TraceStepperProps {
+  topicId: string;
   buggyTrace: VisualTraceStep[];
   fixedTrace: VisualTraceStep[];
   showFixedTrace: boolean;
 }
 
 export const TraceStepper: React.FC<TraceStepperProps> = ({
+  topicId,
   buggyTrace,
   fixedTrace,
   showFixedTrace,
@@ -68,6 +71,16 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Interactive React Three Fiber 3D Data Structure Stage */}
+      <MemoryTrace3D
+        topicId={topicId}
+        stepIndex={activeIndex}
+        stepLabel={current.label}
+        stepState={current.state}
+        isError={Boolean(current.isError)}
+        isFixedMode={viewMode === "fixed"}
+      />
 
       {/* Stepper frame tabs */}
       <div className="mb-3 grid grid-cols-4 gap-2">
