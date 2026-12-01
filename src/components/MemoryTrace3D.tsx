@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode, Suspense, useMemo, useRef } from "react";
+import React, { Component, ErrorInfo, ReactNode, Suspense, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Float, Html, Line, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -54,7 +54,8 @@ const CircularLinkedListScene: React.FC<{
   stepIndex: number;
   isError: boolean;
   isFixedMode: boolean;
-}> = ({ stepIndex, isError, isFixedMode }) => {
+  onSelectNode: (info: string) => void;
+}> = ({ stepIndex, isError, isFixedMode, onSelectNode }) => {
   const ringRef = useRef<THREE.Group>(null!);
   const statusColor = isError ? COLORS.crimson : isFixedMode ? COLORS.emerald : COLORS.sky;
 
@@ -63,30 +64,30 @@ const CircularLinkedListScene: React.FC<{
   const nodes = useMemo(() => {
     if (!showNewNode) {
       return [
-        { id: "10", tag: "HEAD", pos: [-1.7, 0.25, 0] as [number, number, number] },
-        { id: "20", tag: "NODE 2", pos: [0, 0.72, 0] as [number, number, number] },
-        { id: "30", tag: "TAIL", pos: [1.7, 0.25, 0] as [number, number, number] },
+        { id: "10", tag: "HEAD", role: "Current head node (10 -> 20)", pos: [-1.8, 0.15, 0.25] as [number, number, number] },
+        { id: "20", tag: "NODE 2", role: "Middle node (20 -> 30)", pos: [0, 0.8, -0.25] as [number, number, number] },
+        { id: "30", tag: "TAIL", role: "Tail node (30.next -> HEAD)", pos: [1.8, 0.15, 0.25] as [number, number, number] },
       ];
     }
     return [
-      { id: "5", tag: isError || isFixedMode ? "HEAD (NEW)" : "NEW", pos: [-2.1, -0.05, 0] as [number, number, number] },
-      { id: "10", tag: isError || isFixedMode ? "OLD HEAD" : "HEAD", pos: [-0.7, 0.65, 0] as [number, number, number] },
-      { id: "20", tag: "NODE 2", pos: [0.7, 0.65, 0] as [number, number, number] },
-      { id: "30", tag: "TAIL", pos: [2.1, -0.05, 0] as [number, number, number] },
+      { id: "5", tag: isError || isFixedMode ? "HEAD (NEW)" : "NEW", role: "Newly allocated node (5.next -> 10)", pos: [-2.25, -0.2, 0.35] as [number, number, number] },
+      { id: "10", tag: isError || isFixedMode ? "OLD HEAD" : "HEAD", role: "Previous head (10.next -> 20)", pos: [-0.85, 0.85, -0.25] as [number, number, number] },
+      { id: "20", tag: "NODE 2", role: "Middle node (20.next -> 30)", pos: [0.85, 0.85, -0.25] as [number, number, number] },
+      { id: "30", tag: "TAIL", role: isError ? "Tail STILL points to 10 (Skipped 5!)" : "Tail relinked cleanly to HEAD (5)", pos: [2.25, -0.2, 0.35] as [number, number, number] },
     ];
   }, [showNewNode, isError, isFixedMode]);
 
   useFrame((state, delta) => {
     if (ringRef.current) {
-      ringRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.1;
-      ringRef.current.position.y = -0.2 + Math.sin(state.clock.elapsedTime * 1.1) * 0.04 * (1 + delta * 0);
+      ringRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.08;
+      ringRef.current.position.y = -0.25 + Math.sin(state.clock.elapsedTime * 1.1) * 0.035 * (1 + delta * 0);
     }
   });
 
   const activeNodeIdx = Math.min(stepIndex, nodes.length - 1);
 
   return (
-    <group ref={ringRef} position={[0, -0.2, 0]}>
+    <group ref={ringRef} position={[0, -0.25, 0]}>
       {nodes.map((node, idx) => {
         const isTail = idx === nodes.length - 1;
         const isTarget = idx === activeNodeIdx || (isError && isTail);
@@ -102,8 +103,20 @@ const CircularLinkedListScene: React.FC<{
                 : COLORS.steel;
         return (
           <group key={node.id} position={node.pos}>
-            <mesh castShadow>
-              <boxGeometry args={[0.82, 0.62, 0.6]} />
+            <mesh
+              castShadow
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectNode(`${node.tag} (${node.id}): ${node.role}`);
+              }}
+              onPointerOver={() => {
+                document.body.style.cursor = "pointer";
+              }}
+              onPointerOut={() => {
+                document.body.style.cursor = "auto";
+              }}
+            >
+              <boxGeometry args={[0.8, 0.6, 0.58]} />
               <meshStandardMaterial
                 color={nodeColor}
                 metalness={0.65}
@@ -112,7 +125,7 @@ const CircularLinkedListScene: React.FC<{
                 emissiveIntensity={isTarget || (idx === 0 && showNewNode) ? 0.35 : 0}
               />
             </mesh>
-            <Html position={[0, 0.52, 0]} center distanceFactor={8}>
+            <Html position={[0, 0.5, 0]} center distanceFactor={8}>
               <div className="pointer-events-none select-none whitespace-nowrap rounded border border-white/15 bg-[#07080d]/90 px-1.5 py-0.5 font-mono text-[10px] text-[#eef0f5] shadow">
                 {node.tag}: {node.id}
               </div>
@@ -136,9 +149,9 @@ const CircularLinkedListScene: React.FC<{
         <group>
           <Line
             points={[
-              [2.1, -0.35, 0],
-              [0.9, -0.85, 0.25],
-              [-0.7, 0.35, 0],
+              [2.25, -0.5, 0.35],
+              [0.9, -0.95, 0.3],
+              [-0.85, 0.52, -0.25],
             ]}
             color={COLORS.crimson}
             lineWidth={3}
@@ -146,7 +159,7 @@ const CircularLinkedListScene: React.FC<{
             dashSize={0.14}
             gapSize={0.08}
           />
-          <Html position={[0.7, -1.08, 0.25]} center distanceFactor={8}>
+          <Html position={[0.7, -1.12, 0.3]} center distanceFactor={8}>
             <div className="pointer-events-none select-none whitespace-nowrap rounded border border-[#e5484d]/50 bg-[#e5484d]/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#fca5a5]">
               BUG: 30.next → 10 (Skipped 5!)
             </div>
@@ -156,15 +169,15 @@ const CircularLinkedListScene: React.FC<{
         <group>
           <Line
             points={[
-              [nodes[nodes.length - 1].pos[0], nodes[nodes.length - 1].pos[1] - 0.3, 0],
-              [0.9, -0.95, 0.3],
-              [-0.9, -0.95, 0.3],
-              [nodes[0].pos[0], nodes[0].pos[1] - 0.3, 0],
+              [nodes[nodes.length - 1].pos[0], nodes[nodes.length - 1].pos[1] - 0.3, nodes[nodes.length - 1].pos[2]],
+              [0.95, -0.95, 0.35],
+              [-0.95, -0.95, 0.35],
+              [nodes[0].pos[0], nodes[0].pos[1] - 0.3, nodes[0].pos[2]],
             ]}
             color={isFixedMode ? COLORS.emerald : COLORS.sky}
             lineWidth={3}
           />
-          <Html position={[0, -1.2, 0.3]} center distanceFactor={8}>
+          <Html position={[0, -1.18, 0.35]} center distanceFactor={8}>
             <div
               className={`pointer-events-none select-none whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                 isFixedMode
@@ -392,6 +405,8 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
   isError,
   isFixedMode,
 }) => {
+  const [selectedNodeInfo, setSelectedNodeInfo] = useState<string | null>(null);
+
   const renderScene = () => {
     if (topicId === "circular-linked-list") {
       return (
@@ -399,6 +414,7 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
           stepIndex={stepIndex}
           isError={isError}
           isFixedMode={isFixedMode}
+          onSelectNode={setSelectedNodeInfo}
         />
       );
     }
@@ -435,13 +451,19 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
         <span>R3F 3D Memory Stage · {stepLabel}</span>
       </div>
 
+      {selectedNodeInfo && (
+        <div className="absolute bottom-2 left-2.5 z-10 rounded border border-[#38bdf8]/40 bg-[#07080d]/90 px-2 py-0.5 font-mono text-[10px] text-[#7dd3fc] backdrop-blur">
+          {selectedNodeInfo}
+        </div>
+      )}
+
       <div className="pointer-events-none absolute bottom-2 right-2.5 z-10 font-mono text-[10px] text-[#7a8296]/80">
-        Drag to orbit · Scroll to zoom
+        Click node · Drag to orbit · Scroll to zoom
       </div>
 
       <WebGLErrorBoundary>
         <Canvas
-          camera={{ position: [0, 1.3, 5.4], fov: 42 }}
+          camera={{ position: [0, 1.55, 5.9], fov: 40 }}
           dpr={[1, 2]}
           gl={{ antialias: true, alpha: true }}
         >

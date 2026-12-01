@@ -60,6 +60,9 @@ export const EvalSuiteView: React.FC<EvalSuiteViewProps> = ({ report, loading, o
               <div className="mt-2 font-mono text-[28px] font-medium leading-none tabular-nums text-[#4cc38a]">
                 {report.metrics.spoilerLeakagePct}%
               </div>
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#07080d]">
+                <div className="h-full w-full rounded-full bg-[#4cc38a]" />
+              </div>
               <div className="mt-2 font-mono text-[12px] text-[#7a8296]">Target 0% across tiers</div>
             </div>
 
@@ -68,6 +71,12 @@ export const EvalSuiteView: React.FC<EvalSuiteViewProps> = ({ report, loading, o
               <div className="mt-2 font-mono text-[28px] font-medium leading-none tabular-nums text-[#eef0f5]">
                 {report.metrics.diagnosticCatchRatePct}%
               </div>
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#07080d]">
+                <div
+                  className="h-full rounded-full bg-[#38bdf8]"
+                  style={{ width: `${report.metrics.diagnosticCatchRatePct}%` }}
+                />
+              </div>
               <div className="mt-2 font-mono text-[12px] text-[#7a8296]">Buggy starter rejection</div>
             </div>
 
@@ -75,6 +84,12 @@ export const EvalSuiteView: React.FC<EvalSuiteViewProps> = ({ report, loading, o
               <div className="text-[13px] text-[#7a8296]">Multilingual coverage</div>
               <div className="mt-2 font-mono text-[28px] font-medium leading-none tabular-nums text-[#eef0f5]">
                 {report.metrics.multilingualCoveragePct}%
+              </div>
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#07080d]">
+                <div
+                  className="h-full rounded-full bg-[#38bdf8]"
+                  style={{ width: `${report.metrics.multilingualCoveragePct}%` }}
+                />
               </div>
               <div className="mt-2 font-mono text-[12px] text-[#7a8296]">EN, Hinglish, Hindi</div>
             </div>

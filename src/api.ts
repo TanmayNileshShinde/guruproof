@@ -72,4 +72,20 @@ export const tutorApi = {
     const res = await requestJson<{ success: boolean; data: PedagogicalEvalReport }>("/api/evals");
     return res.data;
   },
+
+  askTutor: async (params: {
+    topicId: string;
+    question: string;
+    language: TutorLanguage;
+    currentCode?: string;
+  }): Promise<{ answer: string; spoilerGuardrailPassed: boolean; provider: string }> => {
+    const res = await requestJson<{
+      success: boolean;
+      data: { answer: string; spoilerGuardrailPassed: boolean; provider: string };
+    }>("/api/ask-tutor", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+    return res.data;
+  },
 };

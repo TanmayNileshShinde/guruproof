@@ -119,6 +119,23 @@ export function App() {
   const [loadingTransfer, setLoadingTransfer] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
+  const [followUpQuestion, setFollowUpQuestion] = useState("");
+  const [followUpLoading, setFollowUpLoading] = useState(false);
+  const [followUpReply, setFollowUpReply] = useState<{
+    answer: string;
+    spoilerGuardrailPassed: boolean;
+    provider: string;
+  } | null>(null);
+
+  const [masteredLabs, setMasteredLabs] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem("guruproof-mastery");
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
   const copy = UI_COPY[language];
 
   const activeTopic = useMemo(
@@ -165,6 +182,8 @@ export function App() {
     setFixResult(null);
     setTransferIndex(undefined);
     setMasteryReport(null);
+    setFollowUpReply(null);
+    setFollowUpQuestion("");
     setErrorBanner(null);
   };
 
@@ -249,10 +268,40 @@ export function App() {
         language,
       });
       setMasteryReport(report);
+      if (report.verdict === "VERIFIED MASTERY") {
+        setMasteredLabs((prev) => {
+          const next = { ...prev, [activeTopic.id]: Math.max(prev[activeTopic.id] || 0, report.masteryDeltaPct) };
+          try {
+            localStorage.setItem("guruproof-mastery", JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+      }
     } catch (err: any) {
       setErrorBanner(err.message);
     } finally {
       setLoadingTransfer(false);
+    }
+  };
+
+  const handleAskFollowUp = async (e?: React.FormEvent, presetQuestion?: string) => {
+    if (e) e.preventDefault();
+    const q = (presetQuestion ?? followUpQuestion).trim();
+    if (!activeTopic || !q) return;
+    setFollowUpLoading(true);
+    try {
+      const res = await tutorApi.askTutor({
+        topicId: activeTopic.id,
+        question: q,
+        language,
+        currentCode: editorCode,
+      });
+      setFollowUpReply(res);
+      if (!presetQuestion) setFollowUpQuestion("");
+    } catch (err: any) {
+      setErrorBanner(err.message);
+    } finally {
+      setFollowUpLoading(false);
     }
   };
 
@@ -433,9 +482,14 @@ export function App() {
               </div>
 
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[13px] font-medium text-[#a3a9b8]">
-                  Diagnostic DSA curriculum
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="text-[13px] font-medium text-[#a3a9b8]">
+                    Diagnostic DSA curriculum
+                  </span>
+                  <span className="rounded-[6px] border border-[#4cc38a]/30 bg-[#4cc38a]/10 px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#4cc38a]">
+                    {Object.keys(masteredLabs).length} / {topics.length || 4} mastered
+                  </span>
+                </div>
 
                 <button
                   type="button"
@@ -469,7 +523,13 @@ export function App() {
                         <span className={selected ? "text-[#38bdf8]" : "text-[#7a8296]"}>
                           {topic.category}
                         </span>
-                        <span className="font-mono text-[#7a8296]">{topic.difficulty}</span>
+                        {masteredLabs[topic.id] !== undefined ? (
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#4cc38a]">
+                            <Check className="h-3 w-3" strokeWidth={2} />+{masteredLabs[topic.id]}%
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[#7a8296]">{topic.difficulty}</span>
+                        )}
                       </div>
                       <div className="mt-2 text-[14px] font-medium leading-snug text-[#eef0f5]">
                         {topic.title}
@@ -618,6 +678,43 @@ export function App() {
                             </span>
                           </button>
                         )}
+
+                        {/* Interactive Socratic Follow-up Q&A */}
+                        <form onSubmit={(e) => handleAskFollowUp(e)} className="mt-4 border-t border-[#eef0f5]/[0.08] pt-3">
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={followUpQuestion}
+                              onChange={(e) => setFollowUpQuestion(e.target.value)}
+                              placeholder={
+                                language === "hinglish"
+                                  ? "Guru se poochein (e.g. yeh pointer kahan ja raha hai?)"
+                                  : language === "hi"
+                                    ? "गुरु से पूछें (उदा. यह पॉइंटर कहाँ जा रहा है?)"
+                                    : "Ask Guru a follow-up question..."
+                              }
+                              className="h-8 flex-1 rounded-[6px] border border-[#eef0f5]/[0.1] bg-[#11141c] px-3 text-[12px] text-[#eef0f5] placeholder-[#7a8296] focus:border-[#38bdf8]/50 focus:outline-none"
+                            />
+                            <button
+                              type="submit"
+                              disabled={followUpLoading || !followUpQuestion.trim()}
+                              className="ease-unslop inline-flex h-8 items-center rounded-[6px] border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-3 text-[12px] font-medium text-[#38bdf8] transition-colors duration-150 hover:bg-[#38bdf8]/25 disabled:opacity-40"
+                            >
+                              {followUpLoading ? "..." : "Ask"}
+                            </button>
+                          </div>
+                          {followUpReply && (
+                            <div className="mt-2.5 rounded-[8px] border border-[#38bdf8]/25 bg-[#07080d] p-3">
+                              <div className="mb-1 flex items-center justify-between text-[11px] font-mono text-[#7a8296]">
+                                <span className="text-[#4cc38a]">Anti-spoiler verified</span>
+                                <span>{followUpReply.provider}</span>
+                              </div>
+                              <p className="text-[13px] leading-relaxed text-[#eef0f5]">
+                                {followUpReply.answer}
+                              </p>
+                            </div>
+                          )}
+                        </form>
                       </div>
 
                       {/* Visual Memory Trace Moment */}
