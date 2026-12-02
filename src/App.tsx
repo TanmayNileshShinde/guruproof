@@ -611,11 +611,11 @@ export function App() {
 
       {/* Left Navigation Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-slate-200 bg-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${
           mobileNavOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-full flex-col justify-between p-5">
+        <div className="flex h-full flex-col justify-between overflow-y-auto p-5">
           <div>
             <div className="flex items-center justify-between">
               <button
