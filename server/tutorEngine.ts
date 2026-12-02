@@ -606,8 +606,8 @@ export class TutorEngine {
         id: `${topic.id}-3`,
         front:
           lang === "hinglish"
-            ? "First Socratic clue bina answer dekhe:"
-            : "Socratic self-check prompt:",
+            ? `${topic.title}: Bina solution dekhe, kaunsa invariant check karna chahiye?`
+            : `${topic.title}: What key question reveals the bug without seeing the fix?`,
         back: topic.misconception.hints[lang][0],
         tag: "Self-Check",
       },
@@ -615,8 +615,8 @@ export class TutorEngine {
         id: `${topic.id}-4`,
         front:
           lang === "hinglish"
-            ? "Blind Transfer Insight:"
-            : "Transfer Principle:",
+            ? `${topic.title}: Ye concept kisi naye unseen problem par kaise apply hota hai?`
+            : `${topic.title}: How does this principle transfer to an unseen variant?`,
         back: topic.transferTest.explanation[lang],
         tag: "Transfer",
       },

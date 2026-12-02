@@ -89,7 +89,7 @@ router.post("/transfer-check", (req, res) => {
 
 router.post("/ask-tutor", async (req, res) => {
   try {
-    const { topicId, question, language, currentCode } = req.body || {};
+    const { topicId, question, language, currentCode, topicPayload } = req.body || {};
     if (!topicId || typeof question !== "string" || !question.trim()) {
       return res.status(400).json({ success: false, error: "topicId and question are required" });
     }
@@ -98,6 +98,7 @@ router.post("/ask-tutor", async (req, res) => {
       question: question.trim(),
       language: (language as TutorLanguage) || "en",
       currentCode,
+      topicPayload,
     });
     res.json({ success: true, data: result });
   } catch (err: any) {
