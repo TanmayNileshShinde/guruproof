@@ -14,7 +14,13 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
-  const payload = await res.json();
+  const raw = await res.text();
+  let payload: any = null;
+  try {
+    payload = raw ? JSON.parse(raw) : null;
+  } catch {
+    throw new Error(raw || `Invalid server response (${res.status})`);
+  }
   if (!res.ok) {
     throw new Error(payload?.error || `Request failed (${res.status})`);
   }
