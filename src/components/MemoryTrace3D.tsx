@@ -70,10 +70,10 @@ const CircularLinkedListScene: React.FC<{
       ];
     }
     return [
-      { id: "5", tag: isError || isFixedMode ? "HEAD (NEW)" : "NEW", role: "Newly allocated node (5.next -> 10)", pos: [-2.35, -0.22, 0.35] as [number, number, number] },
-      { id: "10", tag: isError || isFixedMode ? "OLD HEAD" : "HEAD", role: "Previous head (10.next -> 20)", pos: [-1.15, 0.92, -0.2] as [number, number, number] },
-      { id: "20", tag: "NODE 2", role: "Middle node (20.next -> 30)", pos: [1.15, 0.68, -0.2] as [number, number, number] },
-      { id: "30", tag: "TAIL", role: isError ? "Tail STILL points to 10 (Skipped 5!)" : "Tail relinked cleanly to HEAD (5)", pos: [2.35, -0.22, 0.35] as [number, number, number] },
+      { id: "5", tag: isError || isFixedMode ? "HEAD (NEW)" : "NEW", role: "Newly allocated node (5.next -> 10)", pos: [-2.45, -0.25, 0.35] as [number, number, number] },
+      { id: "10", tag: isError || isFixedMode ? "OLD HEAD" : "HEAD", role: "Previous head (10.next -> 20)", pos: [-1.35, 0.95, -0.15] as [number, number, number] },
+      { id: "20", tag: "NODE 2", role: "Middle node (20.next -> 30)", pos: [1.35, 0.7, -0.15] as [number, number, number] },
+      { id: "30", tag: "TAIL", role: isError ? "Tail STILL points to 10 (Skipped 5!)" : "Tail relinked cleanly to HEAD (5)", pos: [2.45, -0.25, 0.35] as [number, number, number] },
     ];
   }, [showNewNode, isError, isFixedMode]);
 
