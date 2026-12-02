@@ -7,6 +7,7 @@ import {
   BookOpen,
   Check,
   Code2,
+  Download,
   FileText,
   FlaskConical,
   Home,
@@ -17,6 +18,7 @@ import {
   Plus,
   Printer,
   RotateCcw,
+  Search,
   Send,
   Shield,
   Sparkles,
@@ -105,7 +107,40 @@ function parseHashRoute(): { page: PageRoute; topicId?: string } {
   return { page: "home" };
 }
 
-export function App() {
+export const SAMPLE_SYLLABI = [
+  {
+    label: "Operating Systems",
+    name: "Operating Systems",
+    text: "Unit 1: Process Scheduling & CPU Bursts (FCFS, SJF, Round Robin)\nUnit 2: Deadlocks & Banker's Safety Algorithm\nUnit 3: Virtual Memory, Paging & Page Replacement (LRU, Optimal)\nUnit 4: Synchronization, Mutexes & Semaphores",
+  },
+  {
+    label: "DBMS & SQL",
+    name: "Database Management",
+    text: "Unit 1: Relational Algebra & SQL Joins\nUnit 2: Normalization (1NF, 2NF, 3NF, BCNF)\nUnit 3: ACID Transactions & Two-Phase Locking\nUnit 4: B+ Tree Indexing & Query Optimization",
+  },
+  {
+    label: "System Design",
+    name: "System Design",
+    text: "Unit 1: Consistent Hashing & Load Balancing\nUnit 2: Rate Limiting (Token Bucket & Sliding Window)\nUnit 3: Distributed Caching & Write-Through Invalidation\nUnit 4: Message Queues & Idempotent Consumers",
+  },
+];
+
+const SAMPLE_CUSTOM_SNIPPETS = [
+  {
+    label: "Binary Search Bug",
+    code: `int binarySearch(int[] arr, int target) {\n  int left = 0, right = arr.length - 1;\n  while (left <= right) {\n    int mid = left + (right - left) / 2;\n    if (arr[mid] == target) return mid;\n    if (arr[mid] < target) left = mid;\n    else right = mid - 1;\n  }\n  return -1;\n}`,
+  },
+  {
+    label: "Postfix Stack Bug",
+    code: `int calculate(String expr) {\n  Stack<Integer> stack = new Stack<>();\n  for (char c : expr.toCharArray()) {\n    if (Character.isDigit(c)) stack.push(c - '0');\n    else {\n      int a = stack.pop();\n      int b = stack.pop();\n      if (c == '-') stack.push(a - b);\n    }\n  }\n  return stack.pop();\n}`,
+  },
+  {
+    label: "Window Bounds Bug",
+    code: `int maxWindowSum(int[] arr, int k) {\n  int sum = 0, best = 0;\n  for (int i = 0; i <= arr.length; i++) {\n    sum += arr[i];\n    if (i >= k) sum -= arr[i - k];\n    if (i >= k - 1) best = Math.max(best, sum);\n  }\n  return best;\n}`,
+  },
+];
+
+function App() {
   const initialRoute = useMemo(() => parseHashRoute(), []);
   const [page, setPage] = useState<PageRoute>(initialRoute.page);
   const [labStage, setLabStage] = useState<LabStage>(1);
@@ -166,6 +201,8 @@ export function App() {
   const [loadingVerify, setLoadingVerify] = useState(false);
   const [loadingTransfer, setLoadingTransfer] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [labSearch, setLabSearch] = useState("");
+  const [difficultyFilter, setDifficultyFilter] = useState<"all" | "Beginner" | "Intermediate">("all");
 
   const copy = UI_COPY[language];
 
@@ -189,6 +226,18 @@ export function App() {
   );
 
   const topics = useMemo(() => activeSubject?.topics || [], [activeSubject]);
+  const filteredTopics = useMemo(() => {
+    const q = labSearch.trim().toLowerCase();
+    return topics.filter((t) => {
+      const matchesDiff = difficultyFilter === "all" || t.difficulty === difficultyFilter;
+      const matchesQuery =
+        !q ||
+        t.title.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.expectedConcept.toLowerCase().includes(q);
+      return matchesDiff && matchesQuery;
+    });
+  }, [topics, labSearch, difficultyFilter]);
   const allTopics = useMemo(() => subjects.flatMap((s) => s.topics), [subjects]);
 
   const activeTopic = useMemo(
@@ -222,9 +271,17 @@ export function App() {
         setSelectedTopicId(parsed.topicId);
       }
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowAddSubjectModal(false);
+        setMobileNavOpen(false);
+      }
+    };
     window.addEventListener("hashchange", onHashChange);
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("keydown", onKeyDown);
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -611,8 +668,8 @@ export function App() {
 
       {/* Left Navigation Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-slate-200 bg-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 ${
-          mobileNavOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-slate-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0 lg:pointer-events-auto ${
+          mobileNavOpen ? "translate-x-0 pointer-events-auto" : "-translate-x-full pointer-events-none"
         }`}
       >
         <div className="flex h-full flex-col justify-between overflow-y-auto p-5">
@@ -634,6 +691,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
+                aria-label="Close navigation"
                 className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 lg:hidden"
               >
                 <X className="h-5 w-5" />
@@ -775,14 +833,16 @@ export function App() {
                   </div>
 
                   <div className="flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddSubjectModal(true)}
-                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-                    >
-                      <Plus className="h-4 w-4" />
-                      <span>Add Subject (PDF / Syllabus)</span>
-                    </button>
+                    {topics[0] && (
+                      <button
+                        type="button"
+                        onClick={() => openLab(activeTopic || topics[0])}
+                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                      >
+                        <Play className="h-4 w-4" />
+                        <span>{activeTopic ? `Start ${activeTopic.title}` : "Start First Lab"}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={openCustomPage}
@@ -923,9 +983,28 @@ export function App() {
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Syllabus Content / Units Preview
-                      </label>
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <label className="text-xs font-semibold text-slate-700">
+                          Syllabus Content / Units Preview
+                        </label>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] font-medium text-slate-400">Quick sample:</span>
+                          {SAMPLE_SYLLABI.map((sample) => (
+                            <button
+                              key={sample.label}
+                              type="button"
+                              onClick={() => {
+                                setNewSubjectName(sample.name);
+                                setNewSyllabusText(sample.text);
+                                setUploadedFileName(null);
+                              }}
+                              className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                            >
+                              {sample.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                       <textarea
                         rows={4}
                         value={newSyllabusText}
@@ -955,8 +1034,41 @@ export function App() {
                   </form>
                 )}
 
+                {/* Lab Search & Difficulty Filter */}
+                {topics.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="search"
+                        value={labSearch}
+                        onChange={(e) => setLabSearch(e.target.value)}
+                        placeholder="Search labs or concepts..."
+                        aria-label="Search labs or concepts"
+                        className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:outline-none"
+                      />
+                    </div>
+                    <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5 text-xs font-semibold">
+                      {(["all", "Beginner", "Intermediate"] as const).map((diff) => (
+                        <button
+                          key={diff}
+                          type="button"
+                          onClick={() => setDifficultyFilter(diff)}
+                          className={`rounded-lg px-3 py-1.5 transition ${
+                            difficultyFilter === diff
+                              ? "bg-blue-50 text-blue-700"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          {diff === "all" ? "All" : diff}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  {topics.map((topic) => {
+                  {filteredTopics.map((topic) => {
                     const record = masteryMap[topic.id];
                     const tier: MasteryTier = record?.tier || "new";
                     return (
@@ -995,6 +1107,23 @@ export function App() {
                       </div>
                     );
                   })}
+                  {filteredTopics.length === 0 && topics.length > 0 && (
+                    <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+                      <p className="text-sm font-medium text-slate-600">
+                        No labs match &ldquo;{labSearch}&rdquo; ({difficultyFilter}).
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLabSearch("");
+                          setDifficultyFilter("all");
+                        }}
+                        className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        Clear filters
+                      </button>
+                    </div>
+                  )}
                 </div>
               </section>
             </div>
@@ -1294,7 +1423,13 @@ export function App() {
                                   <span className="truncate">{c.title}</span>
                                   <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-blue-600" />
                                 </div>
-                                <p className="mt-1 line-clamp-2 text-xs text-slate-500">{c.snippet}</p>
+                                <p className="mt-1 line-clamp-2 text-xs text-slate-500">
+                                  {c.snippet
+                                    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+                                    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+                                    .replace(/https?:\/\/\S+/g, "")
+                                    .trim()}
+                                </p>
                               </a>
                             ))}
                           </div>
@@ -1350,8 +1485,8 @@ export function App() {
                       </div>
 
                       <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-                        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 px-4 py-2 font-mono text-xs text-slate-400">
-                          <span className="text-slate-200">Solution.java</span>
+                        <div className="flex items-center justify-between gap-4 border-b border-slate-800 bg-slate-950 px-4 py-2 font-mono text-xs text-slate-400">
+                          <span className="shrink-0 text-slate-200">Solution.java</span>
                           <span className="truncate">{activeTopic.expectedConcept}</span>
                         </div>
                         <div className="flex">
@@ -1595,7 +1730,26 @@ export function App() {
                         <span className="font-mono text-xs text-slate-500">
                           Hints {masteryReport.hintsUsed}/3 · Spoiler leak {masteryReport.pedagogicalEval.spoilerLeakPct}%
                         </span>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const blob = new Blob(
+                                [JSON.stringify({ topic: activeTopic.title, subject: activeSubject?.name, ...masteryReport }, null, 2)],
+                                { type: "application/json" }
+                              );
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement("a");
+                              a.href = url;
+                              a.download = `guruproof-${activeTopic.id}-mastery.json`;
+                              a.click();
+                              URL.revokeObjectURL(url);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Export JSON
+                          </button>
                           <button
                             type="button"
                             onClick={() => window.print()}
@@ -1636,6 +1790,24 @@ export function App() {
                   <p className="mt-0.5 text-sm text-slate-600">
                     Paste any Java or DSA loop/pointer snippet to detect invariants and run safety checks.
                   </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-slate-500">Load sample:</span>
+                  {SAMPLE_CUSTOM_SNIPPETS.map((sample) => (
+                    <button
+                      key={sample.label}
+                      type="button"
+                      onClick={() => {
+                        setCustomCode(sample.code);
+                        setDiagnosis(null);
+                        setFixResult(null);
+                      }}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                    >
+                      {sample.label}
+                    </button>
+                  ))}
                 </div>
 
                 <textarea

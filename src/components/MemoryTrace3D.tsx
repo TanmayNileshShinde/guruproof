@@ -125,7 +125,7 @@ const CircularLinkedListScene: React.FC<{
                 emissiveIntensity={isTarget || (idx === 0 && showNewNode) ? 0.35 : 0}
               />
             </mesh>
-            <Html position={[0, 0.5, 0]} center distanceFactor={8}>
+            <Html position={[0, 0.5, 0]} center distanceFactor={8} zIndexRange={[1, 10]}>
               <div className="pointer-events-none select-none whitespace-nowrap rounded border border-white/15 bg-[#07080d]/90 px-1.5 py-0.5 font-mono text-[10px] text-[#eef0f5] shadow">
                 {node.tag}: {node.id}
               </div>
@@ -159,7 +159,7 @@ const CircularLinkedListScene: React.FC<{
             dashSize={0.14}
             gapSize={0.08}
           />
-          <Html position={[0.7, -1.12, 0.3]} center distanceFactor={8}>
+          <Html position={[0.7, -1.12, 0.3]} center distanceFactor={8} zIndexRange={[1, 10]}>
             <div className="pointer-events-none select-none whitespace-nowrap rounded border border-[#e5484d]/50 bg-[#e5484d]/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#fca5a5]">
               BUG: 30.next → 10 (Skipped 5!)
             </div>
@@ -177,7 +177,7 @@ const CircularLinkedListScene: React.FC<{
             color={isFixedMode ? COLORS.emerald : COLORS.sky}
             lineWidth={3}
           />
-          <Html position={[0, -1.18, 0.35]} center distanceFactor={8}>
+          <Html position={[0, -1.18, 0.35]} center distanceFactor={8} zIndexRange={[1, 10]}>
             <div
               className={`pointer-events-none select-none whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                 isFixedMode
@@ -253,7 +253,7 @@ const BinarySearchScene: React.FC<{
                 emissiveIntensity={isMid ? 0.35 : 0}
               />
             </mesh>
-            <Html position={[0, 0, 0.36]} center distanceFactor={8}>
+            <Html position={[0, 0, 0.36]} center distanceFactor={8} zIndexRange={[1, 10]}>
               <div className="pointer-events-none select-none font-mono text-[11px] font-bold text-[#eef0f5]">
                 {val}
               </div>
@@ -280,7 +280,7 @@ const BinarySearchScene: React.FC<{
         <meshStandardMaterial color={COLORS.amber} emissive={COLORS.amber} emissiveIntensity={0.4} />
       </mesh>
 
-      <Html position={[toX(midIdx), 1.35, 0]} center distanceFactor={8}>
+      <Html position={[toX(midIdx), 1.35, 0]} center distanceFactor={8} zIndexRange={[1, 10]}>
         <div
           className={`pointer-events-none select-none whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${
             isError
@@ -352,7 +352,7 @@ const StackTowerScene: React.FC<{
                 emissiveIntensity={isTop ? 0.35 : 0}
               />
             </mesh>
-            <Html position={[0, 0, 0.52]} center distanceFactor={8}>
+            <Html position={[0, 0, 0.52]} center distanceFactor={8} zIndexRange={[1, 10]}>
               <div className="pointer-events-none select-none whitespace-nowrap font-mono text-[11px] font-semibold text-[#eef0f5]">
                 {label}
               </div>
@@ -441,7 +441,7 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
   };
 
   return (
-    <div className="relative mb-3 h-[190px] w-full overflow-hidden rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#06080f] sm:h-[230px]">
+    <div className="relative z-0 isolate mb-3 h-[190px] w-full overflow-hidden rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#06080f] sm:h-[230px]">
       <div className="pointer-events-none absolute left-2.5 top-2 z-10 flex items-center gap-2 rounded bg-[#07080d]/80 px-2 py-0.5 font-mono text-[11px] text-[#8d96aa] backdrop-blur">
         <span
           className={`h-1.5 w-1.5 rounded-full ${

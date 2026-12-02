@@ -24,12 +24,6 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [checkedQuiz, setCheckedQuiz] = useState(false);
 
-  useEffect(() => {
-    if (selectedTopicId && !topicId) {
-      setTopicId(selectedTopicId);
-    }
-  }, [selectedTopicId, topicId]);
-
   const handleGenerate = async (overrideTopicId?: string) => {
     setLoading(true);
     setError(null);
@@ -54,11 +48,23 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
   };
 
   useEffect(() => {
-    if (topics.length > 0 && !pack && sourceMode === "topic") {
-      handleGenerate(selectedTopicId || topics[0].id);
+    if (topics.length === 0) return;
+    if (!topics.some((t) => t.id === topicId)) {
+      const fallbackId =
+        selectedTopicId && topics.some((t) => t.id === selectedTopicId)
+          ? selectedTopicId
+          : topics[0].id;
+      setTopicId(fallbackId);
+      if (sourceMode === "topic") {
+        handleGenerate(fallbackId);
+      }
+      return;
+    }
+    if (sourceMode === "topic") {
+      handleGenerate(topicId || selectedTopicId || topics[0].id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topics.length, language]);
+  }, [topics, language]);
 
   const toggleFlip = (id: string) => {
     setFlippedIds((prev) => ({ ...prev, [id]: !prev[id] }));
