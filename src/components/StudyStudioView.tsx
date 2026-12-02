@@ -68,25 +68,27 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Studio Source Controls */}
-      <section className="rounded-[14px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="flex items-center gap-2 text-[16px] font-medium text-[#eef0f5]">
-              <BookOpen className="h-4 w-4 text-[#38bdf8]" strokeWidth={1.5} />
-              <span>Study Studio — Active-Recall Flashcards & Quick Check</span>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
+              <BookOpen className="h-3.5 w-3.5" />
+              Active-Recall Studio
+            </div>
+            <h2 className="mt-1.5 text-xl font-bold tracking-tight text-slate-900">
+              Flashcards & Recall Checkpoints
             </h2>
-            <p className="mt-1 text-[13px] text-[#7a8296]">
-              Generate grounded flashcards and checkpoints from any DSA lab or your own lecture notes
+            <p className="mt-0.5 text-sm text-slate-600">
+              Turn any DSA lab or your own lecture notes into flip flashcards and quick recall tests
             </p>
           </div>
 
-          <div className="inline-flex rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#07080d] p-0.5 text-[12px]">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setSourceMode("topic")}
-              className={`rounded-[6px] px-3 py-1.5 font-medium transition-colors ${
-                sourceMode === "topic" ? "bg-[#1a1e28] text-[#38bdf8]" : "text-[#7a8296] hover:text-[#eef0f5]"
+              className={`rounded-lg px-3.5 py-1.5 transition ${
+                sourceMode === "topic" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Curriculum Lab
@@ -94,8 +96,8 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
             <button
               type="button"
               onClick={() => setSourceMode("notes")}
-              className={`rounded-[6px] px-3 py-1.5 font-medium transition-colors ${
-                sourceMode === "notes" ? "bg-[#1a1e28] text-[#38bdf8]" : "text-[#7a8296] hover:text-[#eef0f5]"
+              className={`rounded-lg px-3.5 py-1.5 transition ${
+                sourceMode === "notes" ? "bg-white text-blue-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
               }`}
             >
               Paste Study Notes
@@ -103,7 +105,7 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mt-5">
           {sourceMode === "topic" ? (
             <div className="flex flex-wrap items-center gap-2">
               {topics.map((t) => (
@@ -114,10 +116,10 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
                     setTopicId(t.id);
                     handleGenerate(t.id);
                   }}
-                  className={`rounded-[8px] border px-3 py-2 text-[13px] transition-colors ${
+                  className={`rounded-xl border px-3.5 py-2 text-sm font-medium transition ${
                     (topicId || topics[0]?.id) === t.id
-                      ? "border-[#38bdf8]/50 bg-[#1a1e28] font-medium text-[#eef0f5]"
-                      : "border-[#eef0f5]/[0.08] bg-[#07080d]/60 text-[#a3a9b8] hover:text-[#eef0f5]"
+                      ? "border-blue-600 bg-blue-50 text-blue-700"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                   }`}
                 >
                   {t.title}
@@ -131,22 +133,22 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Paste your lecture notes, textbook paragraph, or algorithm summary (at least 30 characters)..."
-                className="w-full rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#07080d] p-3 text-[13px] leading-relaxed text-[#eef0f5] placeholder-[#7a8296] focus:border-[#38bdf8]/50 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm leading-relaxed text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => handleGenerate()}
                 disabled={loading || notes.trim().length < 30}
-                className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[#eef0f5] px-4 text-[13px] font-medium text-[#07080d] transition-opacity hover:opacity-90 disabled:opacity-40"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-40"
               >
-                <Sparkles className="h-4 w-4 text-[#07080d]" strokeWidth={1.5} />
-                <span>{loading ? "Generating..." : "Generate flashcards & checkpoint"}</span>
+                <Sparkles className="h-4 w-4" />
+                <span>{loading ? "Generating..." : "Generate Flashcards & Quiz"}</span>
               </button>
             </div>
           )}
 
           {error && (
-            <div className="rounded-[8px] border border-[#e5484d]/30 bg-[#07080d] px-3 py-2 text-[12px] text-[#e5484d]">
+            <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700">
               {error}
             </div>
           )}
@@ -155,17 +157,16 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
 
       {pack && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Left: Flashcards Grid */}
-          <section className="space-y-4 rounded-[14px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-5 lg:col-span-7">
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-7">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-[15px] font-medium text-[#eef0f5]">
-                <Layers className="h-4 w-4 text-[#38bdf8]" strokeWidth={1.5} />
-                <span>Active-Recall Flashcards ({pack.flashcards.length})</span>
+              <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <Layers className="h-4 w-4 text-blue-600" />
+                <span>Flashcards ({pack.flashcards.length})</span>
               </h3>
-              <span className="font-mono text-[12px] text-[#7a8296]">Click card to flip</span>
+              <span className="text-xs font-medium text-slate-500">Click any card to flip</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               {pack.flashcards.map((card) => {
                 const flipped = Boolean(flippedIds[card.id]);
                 return (
@@ -173,22 +174,26 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
                     key={card.id}
                     type="button"
                     onClick={() => toggleFlip(card.id)}
-                    className={`flex min-h-[140px] flex-col justify-between rounded-[10px] border p-4 text-left transition-colors ${
+                    className={`flex min-h-[150px] flex-col justify-between rounded-xl border p-4 text-left transition ${
                       flipped
-                        ? "border-[#4cc38a]/40 bg-[#07080d]"
-                        : "border-[#eef0f5]/[0.08] bg-[#1a1e28]/70 hover:border-[#38bdf8]/40"
+                        ? "border-emerald-300 bg-emerald-50/70"
+                        : "border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/40"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-[4px] border border-[#eef0f5]/[0.08] bg-[#11141c] px-2 py-0.5 font-mono text-[11px] text-[#38bdf8]">
+                      <span
+                        className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                          flipped ? "bg-emerald-100 text-emerald-800" : "bg-blue-100 text-blue-800"
+                        }`}
+                      >
                         {card.tag}
                       </span>
-                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#7a8296]">
-                        <RotateCw className="h-3 w-3" strokeWidth={1.5} />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                        <RotateCw className="h-3 w-3" />
                         {flipped ? "Answer" : "Prompt"}
                       </span>
                     </div>
-                    <p className="mt-3 text-[13px] leading-relaxed text-[#eef0f5]">
+                    <p className="mt-3 text-sm font-medium leading-relaxed text-slate-800">
                       {flipped ? card.back : card.front}
                     </p>
                   </button>
@@ -197,21 +202,20 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
             </div>
           </section>
 
-          {/* Right: Checkpoints */}
-          <section className="space-y-4 rounded-[14px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-5 lg:col-span-5">
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[15px] font-medium text-[#eef0f5]">Quick Recall Check</h3>
+              <h3 className="text-base font-bold text-slate-900">Quick Recall Check</h3>
               {checkedQuiz && (
-                <span className="font-mono text-[12px] text-[#4cc38a]">
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-700">
                   {correctCount}/{pack.checkpoints.length} correct
                 </span>
               )}
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-4">
               {pack.checkpoints.map((cp, qIdx) => (
-                <div key={qIdx} className="space-y-2 rounded-[10px] border border-[#eef0f5]/[0.06] bg-[#07080d]/70 p-4">
-                  <p className="text-[13px] font-medium leading-relaxed text-[#eef0f5]">
+                <div key={qIdx} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-sm font-semibold leading-relaxed text-slate-900">
                     {qIdx + 1}. {cp.question}
                   </p>
                   <div className="space-y-1.5">
@@ -227,27 +231,25 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
                             setAnswers((prev) => ({ ...prev, [qIdx]: oIdx }));
                             setCheckedQuiz(false);
                           }}
-                          className={`flex w-full items-center justify-between gap-2 rounded-[6px] border px-3 py-2 text-left text-[12px] transition-colors ${
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs font-medium transition ${
                             isRight
-                              ? "border-[#4cc38a]/50 bg-[#4cc38a]/10 text-[#eef0f5]"
+                              ? "border-emerald-400 bg-emerald-50 text-emerald-900"
                               : isWrongPicked
-                              ? "border-[#e5484d]/50 bg-[#e5484d]/10 text-[#eef0f5]"
+                              ? "border-rose-400 bg-rose-50 text-rose-900"
                               : picked
-                              ? "border-[#38bdf8]/50 bg-[#1a1e28] text-[#eef0f5]"
-                              : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#a3a9b8] hover:text-[#eef0f5]"
+                              ? "border-blue-500 bg-blue-50 text-blue-900"
+                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
                           }`}
                         >
                           <span>{opt}</span>
-                          {isRight && <Check className="h-3.5 w-3.5 shrink-0 text-[#4cc38a]" />}
-                          {isWrongPicked && <X className="h-3.5 w-3.5 shrink-0 text-[#e5484d]" />}
+                          {isRight && <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />}
+                          {isWrongPicked && <X className="h-3.5 w-3.5 shrink-0 text-rose-600" />}
                         </button>
                       );
                     })}
                   </div>
                   {checkedQuiz && (
-                    <p className="pt-1 text-[12px] leading-relaxed text-[#a3a9b8]">
-                      {cp.explanation}
-                    </p>
+                    <p className="pt-1 text-xs leading-relaxed text-slate-600">{cp.explanation}</p>
                   )}
                 </div>
               ))}
@@ -257,10 +259,10 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
               type="button"
               onClick={() => setCheckedQuiz(true)}
               disabled={Object.keys(answers).length < pack.checkpoints.length}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[8px] bg-[#38bdf8] px-4 text-[13px] font-medium text-[#07080d] transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40"
             >
-              <Check className="h-4 w-4 text-[#07080d]" strokeWidth={1.5} />
-              <span>Check recall answers</span>
+              <Check className="h-4 w-4" />
+              <span>Check Recall Answers</span>
             </button>
           </section>
         </div>

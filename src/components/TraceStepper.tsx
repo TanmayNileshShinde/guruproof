@@ -51,25 +51,25 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
           setActiveIndex((i) => Math.min(steps.length - 1, i + 1));
         }
       }}
-      className="rounded-[12px] border border-[#eef0f5]/[0.08] bg-[#07080d] p-4 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#38bdf8]"
+      className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[14px] font-medium text-[#eef0f5]">Memory trace</span>
+        <span className="text-sm font-bold text-slate-900">Execution Memory Trace</span>
 
-        <div className="inline-flex items-center rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-0.5 text-[12px]">
+        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
           <button
             type="button"
             onClick={() => {
               setViewMode("buggy");
               setActiveIndex(0);
             }}
-            className={`ease-unslop rounded-[6px] px-2.5 py-1 transition-colors duration-150 ${
+            className={`rounded-md px-2.5 py-1 transition ${
               viewMode === "buggy"
-                ? "bg-[#1a1e28] font-medium text-[#eef0f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                : "text-[#8d96aa] hover:text-[#a3a9b8]"
+                ? "bg-white text-slate-900 shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
-            Buggy state
+            Buggy State
           </button>
           <button
             type="button"
@@ -78,23 +78,21 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
               setViewMode("fixed");
               setActiveIndex(0);
             }}
-            title={
-              showFixedTrace ? "Inspect verified execution trace" : "Verify your fix to unlock"
-            }
-            className={`ease-unslop rounded-[6px] px-2.5 py-1 transition-colors duration-150 ${
+            title={showFixedTrace ? "Inspect verified execution trace" : "Verify your fix to unlock"}
+            className={`rounded-md px-2.5 py-1 transition ${
               viewMode === "fixed"
-                ? "bg-[#1a1e28] font-medium text-[#4cc38a] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                ? "bg-white text-emerald-700 shadow-sm"
                 : showFixedTrace
-                  ? "text-[#8d96aa] hover:text-[#a3a9b8]"
-                  : "cursor-not-allowed text-[#8d96aa]/40"
+                  ? "text-slate-600 hover:text-slate-900"
+                  : "cursor-not-allowed text-slate-400"
             }`}
           >
-            Verified state
+            Verified State
           </button>
         </div>
       </div>
 
-      {/* Interactive React Three Fiber 3D Data Structure Stage */}
+      {/* 3D Data Structure Stage */}
       <MemoryTrace3D
         topicId={topicId}
         stepIndex={activeIndex}
@@ -113,45 +111,40 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
               key={`${viewMode}-${step.step}`}
               type="button"
               onClick={() => setActiveIndex(idx)}
-              className={`ease-unslop flex h-8 items-center justify-between rounded-[6px] border px-2.5 font-mono text-[12px] tabular-nums transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#38bdf8] ${
+              className={`flex h-8 items-center justify-between rounded-lg border px-2.5 font-mono text-xs font-medium transition ${
                 selected
                   ? step.isError
-                    ? "border-[#e5484d]/50 bg-[#e5484d]/[0.1] text-[#eef0f5]"
-                    : "border-[#38bdf8]/50 bg-[#1a1e28] text-[#eef0f5]"
-                  : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#8d96aa] hover:text-[#a3a9b8]"
+                    ? "border-rose-300 bg-rose-50 text-rose-800"
+                    : "border-blue-400 bg-blue-50 text-blue-800"
+                  : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
               }`}
             >
               <span>Step {step.step}</span>
-              {step.isError && <span className="h-1.5 w-1.5 rounded-full bg-[#e5484d]" />}
+              {step.isError && <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
             </button>
           );
         })}
       </div>
 
       {/* Active trace state panel */}
-      <div className="rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-3">
+      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[13px] font-medium">
+          <div className="flex items-center gap-2 text-xs font-bold">
             {current.isError ? (
-              <AlertCircle className="h-4 w-4 shrink-0 text-[#e5484d]" strokeWidth={1.5} />
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
             ) : (
-              <Check
-                className={`h-4 w-4 shrink-0 ${
-                  viewMode === "fixed" ? "text-[#4cc38a]" : "text-[#a3a9b8]"
-                }`}
-                strokeWidth={1.5}
-              />
+              <Check className={`h-4 w-4 shrink-0 ${viewMode === "fixed" ? "text-emerald-600" : "text-blue-600"}`} />
             )}
-            <span className={current.isError ? "text-[#e5484d]" : "text-[#eef0f5]"}>
+            <span className={current.isError ? "text-rose-700" : "text-slate-900"}>
               {current.label}
             </span>
           </div>
-          <span className="font-mono text-[12px] tabular-nums text-[#8d96aa]">
+          <span className="font-mono text-xs text-slate-500">
             {activeIndex + 1} / {steps.length}
           </span>
         </div>
 
-        <pre className="overflow-x-auto whitespace-pre-wrap rounded-[6px] border border-[#eef0f5]/[0.06] bg-[#07080d] p-3 font-mono text-[12px] leading-relaxed text-[#eef0f5]">
+        <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-900 p-3 font-mono text-xs leading-relaxed text-slate-100">
           {current.state}
         </pre>
 
@@ -159,20 +152,20 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
           <button
             type="button"
             onClick={() => setAutoPlay((p) => !p)}
-            className={`ease-unslop inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-[12px] transition-colors duration-150 active:scale-[0.98] ${
+            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition ${
               autoPlay
-                ? "border-[#38bdf8]/50 bg-[#38bdf8]/15 text-[#38bdf8]"
-                : "border-[#eef0f5]/[0.08] bg-[#1a1e28] text-[#a3a9b8] hover:text-[#eef0f5]"
+                ? "border-blue-300 bg-blue-50 text-blue-700"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
             }`}
           >
             {autoPlay ? (
               <>
-                <Pause className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <Pause className="h-3.5 w-3.5" />
                 <span>Pause 3D</span>
               </>
             ) : (
               <>
-                <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <Play className="h-3.5 w-3.5" />
                 <span>Auto-step 3D</span>
               </>
             )}
@@ -186,9 +179,9 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
                 setAutoPlay(false);
                 setActiveIndex((i) => Math.max(0, i - 1));
               }}
-              className="ease-unslop inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] px-2.5 text-[12px] text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5] active:scale-[0.98] disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
             >
-              <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
+              <ChevronLeft className="h-4 w-4" />
               Prev
             </button>
             <button
@@ -198,10 +191,10 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
                 setAutoPlay(false);
                 setActiveIndex((i) => Math.min(steps.length - 1, i + 1));
               }}
-              className="ease-unslop inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] px-2.5 text-[12px] text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5] active:scale-[0.98] disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
             >
               Next
-              <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+              <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
