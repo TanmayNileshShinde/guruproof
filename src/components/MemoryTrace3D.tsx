@@ -457,10 +457,6 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-2 right-2.5 z-10 font-mono text-[10px] text-[#8d96aa]/80">
-        Click node · Drag to orbit · Scroll to zoom
-      </div>
-
       <WebGLErrorBoundary>
         <Canvas
           camera={{ position: [0, 1.55, 5.9], fov: 40 }}

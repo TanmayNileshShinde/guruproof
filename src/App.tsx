@@ -14,8 +14,6 @@ import {
 } from "lucide-react";
 import { tutorApi } from "./api";
 import { EvalSuiteView } from "./components/EvalSuiteView";
-import { HeroOrb3D, TutorStageStatus } from "./components/HeroOrb3D";
-import { MasteryBadge3D } from "./components/MasteryBadge3D";
 import { TraceStepper } from "./components/TraceStepper";
 import {
   DiagnosticResponse,
@@ -145,12 +143,6 @@ export function App() {
 
   const codeLines = useMemo(() => editorCode.split(/\r?\n/), [editorCode]);
   const highlightedLine = diagnosis?.brokenLine ?? activeTopic?.bugLine ?? 1;
-
-  const orbStatus: TutorStageStatus = useMemo(() => {
-    if (masteryReport?.verdict === "VERIFIED MASTERY" || fixResult?.passed) return "verified";
-    if (diagnosis) return diagnosis.preCorrect ? "diagnosed" : "error";
-    return "idle";
-  }, [masteryReport, fixResult, diagnosis]);
 
   useEffect(() => {
     let mounted = true;
@@ -433,50 +425,8 @@ export function App() {
           <EvalSuiteView report={evalReport} loading={evalLoading} onRefresh={handleRefreshEvals} />
         ) : (
           <div className="space-y-6">
-            {/* Interactive 3D Tutor Hero & Lab selector bar */}
+            {/* Lab selector bar */}
             <section className="rounded-[14px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)]">
-              <div className="mb-4 grid grid-cols-1 items-center gap-4 border-b border-[#eef0f5]/[0.06] pb-4 lg:grid-cols-12">
-                <div className="lg:col-span-9">
-                  <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-[#eef0f5]">
-                    {activeTopic?.title || "Interactive Socratic DSA Tutor"}
-                  </h2>
-                  <p className="mt-1.5 max-w-[68ch] text-[13px] leading-relaxed text-[#a3a9b8]">
-                    {orbStatus === "verified"
-                      ? "Mastery verified! Inspect the 3D execution trace or advance to the next lab."
-                      : orbStatus === "error"
-                        ? "Misconception detected — explore the 3D memory state and Socratic hints below."
-                        : "Select a DSA lab, run the diagnostic pre-test, and inspect live 3D memory states."}
-                  </p>
-
-                  {/* 4-Step Learning Progress Bar */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                    {[
-                      { label: "1. Pre-test", done: Boolean(diagnosis), active: !diagnosis },
-                      { label: "2. 3D Diagnosis", done: Boolean(fixResult?.passed), active: Boolean(diagnosis) && !fixResult?.passed },
-                      { label: "3. Repair Fix", done: Boolean(fixResult?.passed), active: Boolean(diagnosis) && !fixResult?.passed },
-                      { label: "4. Mastery Proof", done: Boolean(masteryReport), active: Boolean(fixResult?.passed) && !masteryReport },
-                    ].map((s) => (
-                      <span
-                        key={s.label}
-                        className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 ${
-                          s.done
-                            ? "border-[#4cc38a]/40 bg-[#4cc38a]/10 text-[#4cc38a]"
-                            : s.active
-                              ? "border-[#38bdf8]/40 bg-[#38bdf8]/10 text-[#38bdf8]"
-                              : "border-[#eef0f5]/[0.06] bg-[#07080d]/60 text-[#8d96aa]"
-                        }`}
-                      >
-                        {s.done && <Check className="h-3 w-3" strokeWidth={2} />}
-                        <span>{s.label}</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex items-center justify-end lg:col-span-3">
-                  <HeroOrb3D status={orbStatus} className="h-[112px] w-full max-w-[240px]" />
-                </div>
-              </div>
-
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="text-[13px] font-medium text-[#a3a9b8]">
@@ -969,9 +919,9 @@ export function App() {
                           </span>
                         </div>
 
-                        {/* Asymmetric hero delta paired with 3D Mastery Crystal & Pre/Post comparison */}
-                        <div className="mt-4 grid grid-cols-1 items-center gap-4 border-y border-[#eef0f5]/[0.08] py-4 sm:grid-cols-12">
-                          <div className="sm:col-span-4">
+                        {/* Asymmetric hero delta paired with compact Pre/Post comparison */}
+                        <div className="mt-4 grid grid-cols-1 gap-4 border-y border-[#eef0f5]/[0.08] py-4 sm:grid-cols-12">
+                          <div className="sm:col-span-6">
                             <div className="text-[12px] text-[#8d96aa]">Mastery gain</div>
                             <div className="mt-1 font-mono text-[32px] font-medium leading-none tracking-[-0.02em] tabular-nums text-[#4cc38a]">
                               +{masteryReport.masteryDeltaPct}%
@@ -981,7 +931,7 @@ export function App() {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-2 gap-3 sm:col-span-5">
+                          <div className="grid grid-cols-2 gap-3 sm:col-span-6">
                             <div className="rounded-[8px] border border-[#eef0f5]/[0.06] bg-[#11141c] p-3">
                               <div className="text-[12px] text-[#8d96aa]">Pre-test</div>
                               <div className="mt-1 font-mono text-[20px] font-medium leading-none tabular-nums text-[#a3a9b8]">
@@ -994,13 +944,6 @@ export function App() {
                                 {masteryReport.postScorePct}%
                               </div>
                             </div>
-                          </div>
-
-                          <div className="sm:col-span-3">
-                            <MasteryBadge3D
-                              verified={masteryReport.verdict === "VERIFIED MASTERY"}
-                              className="h-[92px] w-full"
-                            />
                           </div>
                         </div>
 
