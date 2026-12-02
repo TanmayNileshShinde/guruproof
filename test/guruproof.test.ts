@@ -256,6 +256,35 @@ async function runTests() {
       assert.ok(notesPack.body.data.flashcards.length >= 3);
     });
 
+    await test("POST /api/generate-curriculum builds subject labs from uploaded syllabus and works statelessly", async () => {
+      const genRes = await jsonRequest<any>(baseUrl, "/generate-curriculum", {
+        method: "POST",
+        body: JSON.stringify({
+          subjectName: "Operating Systems",
+          syllabusText: "Unit 1: CPU Scheduling & Round Robin\nUnit 2: Deadlock Detection & Banker Algorithm\nUnit 3: Virtual Memory Page Replacement",
+          language: "en",
+        }),
+      });
+      assert.equal(genRes.status, 200);
+      assert.equal(genRes.body.success, true);
+      assert.equal(genRes.body.data.subjectName, "Operating Systems");
+      assert.ok(genRes.body.data.topics.length >= 3);
+
+      const firstTopic = genRes.body.data.topics[0];
+      const diagRes = await jsonRequest<any>(baseUrl, "/diagnose", {
+        method: "POST",
+        body: JSON.stringify({
+          topicId: firstTopic.id,
+          language: "hinglish",
+          preAnswerIndex: 0,
+          hintLevel: 1,
+          topicPayload: firstTopic,
+        }),
+      });
+      assert.equal(diagRes.status, 200);
+      assert.equal(diagRes.body.data.topicId, firstTopic.id);
+    });
+
     console.log(`\nAll ${passed} GuruProof test suites passed!`);
   } finally {
     server.close();

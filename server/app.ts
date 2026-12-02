@@ -35,7 +35,7 @@ router.get("/topics", (req, res) => {
 
 router.post("/diagnose", async (req, res) => {
   try {
-    const { topicId, language, preAnswerIndex, hintLevel, customCode } = req.body || {};
+    const { topicId, language, preAnswerIndex, hintLevel, customCode, topicPayload } = req.body || {};
     if (!topicId) {
       return res.status(400).json({ success: false, error: "topicId is required" });
     }
@@ -45,6 +45,7 @@ router.post("/diagnose", async (req, res) => {
       preAnswerIndex,
       hintLevel,
       customCode,
+      topicPayload,
     });
     res.json({ success: true, data: result });
   } catch (err: any) {
@@ -54,11 +55,11 @@ router.post("/diagnose", async (req, res) => {
 
 router.post("/verify-fix", (req, res) => {
   try {
-    const { topicId, fixedCode, language } = req.body || {};
+    const { topicId, fixedCode, language, topicPayload } = req.body || {};
     if (!topicId || typeof fixedCode !== "string") {
       return res.status(400).json({ success: false, error: "topicId and fixedCode are required" });
     }
-    const result = tutorEngine.verifyStudentFix(topicId, fixedCode, (language as TutorLanguage) || "en");
+    const result = tutorEngine.verifyStudentFix(topicId, fixedCode, (language as TutorLanguage) || "en", topicPayload);
     res.json({ success: true, data: result });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
@@ -67,7 +68,7 @@ router.post("/verify-fix", (req, res) => {
 
 router.post("/transfer-check", (req, res) => {
   try {
-    const { topicId, preScorePct, hintsUsed, selectedIndex, language } = req.body || {};
+    const { topicId, preScorePct, hintsUsed, selectedIndex, language, topicPayload } = req.body || {};
     if (!topicId || typeof selectedIndex !== "number") {
       return res.status(400).json({ success: false, error: "topicId and selectedIndex are required" });
     }
@@ -77,6 +78,7 @@ router.post("/transfer-check", (req, res) => {
       hintsUsed: Number(hintsUsed ?? 1),
       selectedIndex,
       language: (language as TutorLanguage) || "en",
+      topicPayload,
     });
     void dispatchMasteryEvent(report);
     res.json({ success: true, data: report });
@@ -109,7 +111,7 @@ router.get("/evals", (req, res) => {
 
 router.post("/chat", async (req, res) => {
   try {
-    const { topicId, language, message, code, hintLevel, history } = req.body || {};
+    const { topicId, language, message, code, hintLevel, history, topicPayload } = req.body || {};
     if (!topicId || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ success: false, error: "topicId and message are required" });
     }
@@ -120,6 +122,7 @@ router.post("/chat", async (req, res) => {
       code,
       hintLevel,
       history,
+      topicPayload,
     });
     res.json({ success: true, data: result });
   } catch (err: any) {
@@ -129,13 +132,31 @@ router.post("/chat", async (req, res) => {
 
 router.post("/study-pack", async (req, res) => {
   try {
-    const { topicId, notes, language } = req.body || {};
+    const { topicId, notes, language, topicPayload } = req.body || {};
     const pack = await tutorEngine.generateStudyPack({
       topicId,
       notes,
       language: (language as TutorLanguage) || "en",
+      topicPayload,
     });
     res.json({ success: true, data: pack });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post("/generate-curriculum", async (req, res) => {
+  try {
+    const { subjectName, syllabusText, language } = req.body || {};
+    if (typeof syllabusText !== "string" || syllabusText.trim().length < 20) {
+      return res.status(400).json({ success: false, error: "Please provide syllabus text (at least 20 characters)" });
+    }
+    const generated = await tutorEngine.generateCurriculum({
+      subjectName,
+      syllabusText,
+      language: (language as TutorLanguage) || "en",
+    });
+    res.json({ success: true, data: generated });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });
   }

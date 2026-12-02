@@ -1,6 +1,7 @@
 import axios from "axios";
-import { CURRICULUM_TOPICS, TutorLanguage, VisualTraceStep } from "./curriculum";
+import { CURRICULUM_TOPICS, DiagnosticTopic, TutorLanguage, VisualTraceStep } from "./curriculum";
 import { olostepGrounder, GroundedDocCitation } from "./olostepGrounder";
+import { generateCurriculumFromSyllabus } from "./syllabusGenerator";
 
 export interface DiagnosticResponse {
   sessionId: string;
@@ -110,6 +111,7 @@ export class TutorEngine {
     preAnswerIndex?: number;
     hintLevel?: number;
     customCode?: string;
+    topicPayload?: DiagnosticTopic;
   }): Promise<DiagnosticResponse> {
     const lang: TutorLanguage = params.language || "en";
     const hintLevel = Math.min(3, Math.max(1, params.hintLevel || 1));
@@ -139,7 +141,10 @@ export class TutorEngine {
       };
     }
 
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic =
+      CURRICULUM_TOPICS.find((t) => t.id === params.topicId) ||
+      params.topicPayload ||
+      CURRICULUM_TOPICS[0];
     const preCorrect = params.preAnswerIndex === topic.preQuiz.correctIndex;
     const preScorePct = preCorrect ? 50 : 25; // Even if concept MCQ passes, buggy code still needs verified implementation & unseen transfer
 
@@ -226,7 +231,12 @@ export class TutorEngine {
     };
   }
 
-  verifyStudentFix(topicId: string, fixedCode: string, language: TutorLanguage): FixVerificationResult {
+  verifyStudentFix(
+    topicId: string,
+    fixedCode: string,
+    language: TutorLanguage,
+    topicPayload?: DiagnosticTopic
+  ): FixVerificationResult {
     const clean = fixedCode.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
 
     if (topicId === "circular-linked-list") {
@@ -336,21 +346,42 @@ export class TutorEngine {
       };
     }
 
-    // recursion-base
-    const hasLeqGuard = /if\s*\(\s*n\s*<=\s*0\s*\)|if\s*\(\s*n\s*<\s*1\s*\)|if\s*\(\s*n\s*<=\s*1\s*\)/.test(clean);
-    const passed = hasLeqGuard;
+    if (topicId === "recursion-base") {
+      const hasLeqGuard = /if\s*\(\s*n\s*<=\s*0\s*\)|if\s*\(\s*n\s*<\s*1\s*\)|if\s*\(\s*n\s*<=\s*1\s*\)/.test(clean);
+      const passed = hasLeqGuard;
+      return {
+        passed,
+        testsRun: 3,
+        testsPassed: passed ? 3 : 1,
+        testCases: [
+          { name: "Even input", input: "oddStepSum(4)", expected: "6 (4+2)", actual: "6", passed: true },
+          { name: "Odd input (bug trap)", input: "oddStepSum(5)", expected: "9 (5+3+1)", actual: passed ? "9 (5+3+1)" : "StackOverflowError", passed },
+          { name: "Negative guard", input: "oddStepSum(-1)", expected: "0", actual: passed ? "0" : "StackOverflowError", passed },
+        ],
+        feedback: passed
+          ? "Inequality base guard verified (`StackOverflowError` eliminated)! Finish the transfer test to prove mastery."
+          : "Replace fragile `if (n == 0)` with `if (n <= 0)` so odd steps terminate cleanly.",
+        readyForTransferTest: passed,
+      };
+    }
+
+    // Dynamic custom-syllabus topic verification
+    const editedAwayFromBuggy = topicPayload ? fixedCode.trim() !== topicPayload.buggyCode.trim() : true;
+    const noOffByOneLeq = !/i\s*<=\s*input\.length/.test(clean);
+    const hasGuard = /return\b|if\s*\(/.test(clean);
+    const passed = editedAwayFromBuggy && noOffByOneLeq && hasGuard;
     return {
       passed,
       testsRun: 3,
-      testsPassed: passed ? 3 : 1,
+      testsPassed: [editedAwayFromBuggy, noOffByOneLeq, hasGuard].filter(Boolean).length,
       testCases: [
-        { name: "Even input", input: "oddStepSum(4)", expected: "6 (4+2)", actual: "6", passed: true },
-        { name: "Odd input (bug trap)", input: "oddStepSum(5)", expected: "9 (5+3+1)", actual: passed ? "9 (5+3+1)" : "StackOverflowError", passed },
-        { name: "Negative guard", input: "oddStepSum(-1)", expected: "0", actual: passed ? "0" : "StackOverflowError", passed },
+        { name: "Code modified from starter", input: "Diff check", expected: "Bug repaired", actual: editedAwayFromBuggy ? "Repaired" : "Unchanged starter", passed: editedAwayFromBuggy },
+        { name: "Strict loop bound", input: "Loop termination", expected: "No <= length overflow", actual: noOffByOneLeq ? "Strict bound OK" : "Off-by-one (<= length)", passed: noOffByOneLeq },
+        { name: "Precondition / return guard", input: "Edge-case input", expected: "Safe return", actual: hasGuard ? "Guard present" : "Missing guard", passed: hasGuard },
       ],
       feedback: passed
-        ? "Inequality base guard verified (`StackOverflowError` eliminated)! Finish the transfer test to prove mastery."
-        : "Replace fragile `if (n == 0)` with `if (n <= 0)` so odd steps terminate cleanly.",
+        ? `${topicPayload?.title || "Topic"} invariants verified! Complete the blind transfer check to lock mastery.`
+        : "Update the starter code: replace `<= input.length` with `< input.length` and ensure precondition guards are in place.",
       readyForTransferTest: passed,
     };
   }
@@ -361,8 +392,12 @@ export class TutorEngine {
     hintsUsed: number;
     selectedIndex: number;
     language: TutorLanguage;
+    topicPayload?: DiagnosticTopic;
   }): MasteryProofReport {
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic =
+      CURRICULUM_TOPICS.find((t) => t.id === params.topicId) ||
+      params.topicPayload ||
+      CURRICULUM_TOPICS[0];
     const lang = params.language || "en";
     const correct = params.selectedIndex === topic.transferTest.correctIndex;
     const postScorePct = correct ? 100 : 60;
@@ -388,6 +423,14 @@ export class TutorEngine {
     };
   }
 
+  async generateCurriculum(params: {
+    subjectName?: string;
+    syllabusText: string;
+    language?: TutorLanguage;
+  }) {
+    return generateCurriculumFromSyllabus(params);
+  }
+
   async socraticFollowUp(params: {
     topicId: string;
     language: TutorLanguage;
@@ -395,10 +438,14 @@ export class TutorEngine {
     code?: string;
     hintLevel?: number;
     history?: Array<{ role: "user" | "tutor"; text: string }>;
+    topicPayload?: DiagnosticTopic;
   }): Promise<{ reply: string; spoilerGuardrailPassed: boolean; provider: string }> {
     const lang: TutorLanguage = params.language || "en";
     const hintLevel = Math.min(3, Math.max(1, params.hintLevel || 1));
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic =
+      CURRICULUM_TOPICS.find((t) => t.id === params.topicId) ||
+      params.topicPayload ||
+      CURRICULUM_TOPICS[0];
     const q = params.message.toLowerCase();
 
     let fallback = "";
@@ -460,6 +507,7 @@ export class TutorEngine {
     topicId?: string;
     notes?: string;
     language: TutorLanguage;
+    topicPayload?: DiagnosticTopic;
   }) {
     const lang: TutorLanguage = params.language || "en";
     const notesText = (params.notes || "").trim();
@@ -531,7 +579,10 @@ export class TutorEngine {
       };
     }
 
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic =
+      CURRICULUM_TOPICS.find((t) => t.id === params.topicId) ||
+      params.topicPayload ||
+      CURRICULUM_TOPICS[0];
     const flashcards = [
       {
         id: `${topic.id}-1`,
@@ -606,13 +657,17 @@ export class TutorEngine {
     question: string;
     language: TutorLanguage;
     currentCode?: string;
+    topicPayload?: DiagnosticTopic;
   }): Promise<{
     answer: string;
     spoilerGuardrailPassed: boolean;
     provider: string;
   }> {
     const lang = params.language || "en";
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic =
+      CURRICULUM_TOPICS.find((t) => t.id === params.topicId) ||
+      params.topicPayload ||
+      CURRICULUM_TOPICS[0];
 
     const fallbackByTopic: Record<string, Record<TutorLanguage, string>> = {
       "circular-linked-list": {

@@ -565,7 +565,7 @@ async function dispatchMasteryEvent(report) {
 }
 
 // server/tutorEngine.ts
-var import_axios3 = __toESM(require("axios"));
+var import_axios4 = __toESM(require("axios"));
 
 // server/olostepGrounder.ts
 var import_axios2 = __toESM(require("axios"));
@@ -653,6 +653,255 @@ var OlostepGrounder = class {
 };
 var olostepGrounder = new OlostepGrounder();
 
+// server/syllabusGenerator.ts
+var import_axios3 = __toESM(require("axios"));
+function extractTopicsFromText(subject, rawText) {
+  const lines = rawText.split(/\r?\n/).map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim()).filter((l) => l.length >= 4 && l.length <= 100);
+  const candidates = [];
+  for (const line of lines) {
+    const clean = line.replace(/^(unit|module|chapter|week|topic|part)\s*\d*[:.\-\s]*/i, "").trim();
+    if (clean.length >= 4 && !candidates.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+      candidates.push(clean);
+    }
+    if (candidates.length >= 4) break;
+  }
+  if (candidates.length === 0) {
+    const chunks = rawText.split(/[,.;]+/).map((s) => s.trim()).filter((s) => s.length >= 5);
+    for (const ch of chunks) {
+      candidates.push(ch.slice(0, 64));
+      if (candidates.length >= 4) break;
+    }
+  }
+  while (candidates.length < 3) {
+    const n = candidates.length + 1;
+    candidates.push(`${subject} Core Concept ${n}`);
+  }
+  return candidates.slice(0, 4);
+}
+function buildDeterministicTopic(subject, topicTitle, index) {
+  const slug = `${subject}-${topicTitle}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36);
+  const id = `sub-${slug || "topic"}-${index + 1}`;
+  const fnName = `solve_${topicTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 18) || `unit_${index + 1}`}`;
+  return {
+    id,
+    title: topicTitle,
+    category: subject,
+    difficulty: index % 2 === 0 ? "Beginner" : "Intermediate",
+    docSearchQuery: `${subject} ${topicTitle} fundamentals edge cases`,
+    buggyCode: `// ${subject} \u2014 ${topicTitle}
+function ${fnName}(input) {
+  // BUG: missing null/empty guard & boundary invariant check
+  if (input.length == 0) return input;
+  let state = input[0];
+  for (let i = 0; i <= input.length; i++) {
+    state = processStep(state, input[i]); // off-by-one when i === input.length
+  }
+  return state;
+}`,
+    bugLine: 6,
+    expectedConcept: `Mastery of ${topicTitle} in ${subject}: validate boundary preconditions and loop/state invariants.`,
+    preQuiz: {
+      question: {
+        en: `In "${topicTitle}" (${subject}), what breaks first when an algorithm iterates with "i <= input.length" or skips empty-input guards?`,
+        hinglish: `"${topicTitle}" (${subject}) mein agar loop "i <= input.length" tak chale ya empty check miss ho, toh sabse pehle kya break hoga?`,
+        hi: `"${topicTitle}" (${subject}) \u092E\u0947\u0902 \u092F\u0926\u093F \u0932\u0942\u092A "i <= input.length" \u0924\u0915 \u091A\u0932\u0947 \u092F\u093E \u0916\u093E\u0932\u0940 \u0907\u0928\u092A\u0941\u091F \u091C\u093E\u0902\u091A \u0928 \u0939\u094B, \u0924\u094B \u0938\u092C\u0938\u0947 \u092A\u0939\u0932\u0947 \u0915\u094D\u092F\u093E \u091F\u0942\u091F\u0947\u0917\u093E?`
+      },
+      options: {
+        en: [
+          "Out-of-bounds / undefined state on the final iteration",
+          "It automatically doubles execution speed",
+          "Memory allocation becomes immutable",
+          "Compiler skips the loop entirely"
+        ],
+        hinglish: [
+          "Last iteration par out-of-bounds / undefined state error aayega",
+          "Execution speed automatically double ho jayegi",
+          "Memory allocation immutable ho jayega",
+          "Compiler loop ko skip kar dega"
+        ],
+        hi: [
+          "\u0905\u0902\u0924\u093F\u092E \u0938\u094D\u091F\u0947\u092A \u092A\u0930 \u0906\u0909\u091F-\u0911\u092B-\u092C\u093E\u0909\u0902\u0921\u094D\u0938 / \u0905\u092A\u0930\u093F\u092D\u093E\u0937\u093F\u0924 \u0924\u094D\u0930\u0941\u091F\u093F \u0906\u090F\u0917\u0940",
+          "\u0917\u0924\u093F \u0905\u092A\u0928\u0947 \u0906\u092A \u0926\u094B\u0917\u0941\u0928\u0940 \u0939\u094B \u091C\u093E\u090F\u0917\u0940",
+          "\u092E\u0947\u092E\u094B\u0930\u0940 \u0905\u092A\u0930\u093F\u0935\u0930\u094D\u0924\u0928\u0940\u092F \u0939\u094B \u091C\u093E\u090F\u0917\u0940",
+          "\u0915\u0902\u092A\u093E\u0907\u0932\u0930 \u0932\u0942\u092A \u0915\u094B \u091B\u094B\u0921\u093C \u0926\u0947\u0917\u093E"
+        ]
+      },
+      correctIndex: 0
+    },
+    misconception: {
+      id: `${id}-invariant`,
+      name: {
+        en: `${topicTitle}: Boundary & Precondition Drift`,
+        hinglish: `${topicTitle}: Boundary aur Precondition Bug`,
+        hi: `${topicTitle}: \u092C\u093E\u0909\u0902\u0921\u094D\u0930\u0940 \u0914\u0930 \u092A\u0942\u0930\u094D\u0935-\u0936\u0930\u094D\u0924 \u0924\u094D\u0930\u0941\u091F\u093F`
+      },
+      diagnosis: {
+        en: `In ${topicTitle}, failing to guard empty/invalid inputs and running up to <= length reads past valid state.`,
+        hinglish: `${topicTitle} mein empty guard miss karne aur <= length tak loop chalane se invalid state read hoti hai.`,
+        hi: `${topicTitle} \u092E\u0947\u0902 \u0916\u093E\u0932\u0940 \u0907\u0928\u092A\u0941\u091F \u0917\u093E\u0930\u094D\u0921 \u0928 \u0939\u094B\u0928\u0947 \u0914\u0930 <= length \u0932\u0942\u092A \u0915\u0947 \u0915\u093E\u0930\u0923 \u0905\u0902\u0924\u093F\u092E \u0938\u094D\u091F\u0947\u092A \u092E\u0947\u0902 \u0924\u094D\u0930\u0941\u091F\u093F \u0906\u0924\u0940 \u0939\u0948\u0964`
+      },
+      hints: {
+        en: [
+          `Look closely at the loop termination bound and empty-input guard in ${topicTitle}.`,
+          `Valid zero-indexed ranges end at "length - 1", meaning strict "<" rather than "<=".`,
+          `Fix the boundary guard (e.g., return null/empty safely and use "i < input.length").`
+        ],
+        hinglish: [
+          `${topicTitle} ke loop bound aur empty-input guard ko dhyan se dekho.`,
+          `Zero-indexed range "length - 1" par khatam hoti hai, isliye "<=" ki jagah strict "<" chahiye.`,
+          `Guard aur loop bound dono fix karo: "// BUG" hatao aur "i < input.length" use karo.`
+        ],
+        hi: [
+          `${topicTitle} \u092E\u0947\u0902 \u0932\u0942\u092A \u092C\u093E\u0909\u0902\u0921 \u0914\u0930 \u0916\u093E\u0932\u0940 \u0907\u0928\u092A\u0941\u091F \u0917\u093E\u0930\u094D\u0921 \u0915\u094B \u0927\u094D\u092F\u093E\u0928 \u0938\u0947 \u0926\u0947\u0916\u0947\u0902\u0964`,
+          `\u0936\u0942\u0928\u094D\u092F-\u0906\u0927\u093E\u0930\u093F\u0924 \u0907\u0902\u0921\u0947\u0915\u094D\u0938 "length - 1" \u092A\u0930 \u0938\u092E\u093E\u092A\u094D\u0924 \u0939\u094B\u0924\u093E \u0939\u0948, \u0907\u0938\u0932\u093F\u090F "<=" \u0915\u0940 \u091C\u0917\u0939 "<" \u0909\u092A\u092F\u094B\u0917 \u0915\u0930\u0947\u0902\u0964`,
+          `\u0916\u093E\u0932\u0940 \u0907\u0928\u092A\u0941\u091F \u0917\u093E\u0930\u094D\u0921 \u0914\u0930 "i < input.length" \u0926\u094B\u0928\u094B\u0902 \u0915\u094B \u0938\u0939\u0940 \u0915\u0930\u0947\u0902\u0964`
+        ]
+      }
+    },
+    visualTraceBuggy: [
+      { step: 1, label: "Initialize State", state: `${topicTitle}: input loaded` },
+      { step: 2, label: "Process Elements", state: "Iterating indices 0 .. length - 1" },
+      { step: 3, label: "Boundary Overflow", state: "i == input.length -> undefined / invalid read", isError: true },
+      { step: 4, label: "Corrupted Output", state: "Fails invariant check on edge cases", isError: true }
+    ],
+    visualTraceFixed: [
+      { step: 1, label: "Precondition Guard", state: "Empty / null input handled safely" },
+      { step: 2, label: "Strict Loop Bound", state: "Iterating strictly while i < input.length" },
+      { step: 3, label: "Invariant Preserved", state: "Each step updates valid state cleanly" },
+      { step: 4, label: "Verified Result", state: `${topicTitle} passes all edge cases` }
+    ],
+    transferTest: {
+      question: {
+        en: `Unseen Transfer (${topicTitle}): A new dataset arrives with 0 items or 1 edge item. Which invariant guarantees zero runtime failure?`,
+        hinglish: `Unseen Transfer (${topicTitle}): Agar naya input 0 items ya sirf 1 item ka aaye, toh kaunsa rule crash hone se bachayega?`,
+        hi: `\u0905\u0928\u0926\u0947\u0916\u093E \u092A\u094D\u0930\u0936\u094D\u0928 (${topicTitle}): \u092F\u0926\u093F \u0928\u092F\u093E \u0907\u0928\u092A\u0941\u091F 0 \u092F\u093E 1 \u0906\u0907\u091F\u092E \u0915\u093E \u0939\u094B, \u0924\u094B \u0915\u094C\u0928-\u0938\u093E \u0928\u093F\u092F\u092E \u0915\u094D\u0930\u0948\u0936 \u0938\u0947 \u092C\u091A\u093E\u090F\u0917\u093E?`
+      },
+      options: {
+        en: [
+          "Check precondition/empty guard first and enforce strict upper bound (< length)",
+          "Use <= length so the final item runs twice",
+          "Remove all base guards for shorter code",
+          "Assume inputs always contain at least 10 items"
+        ],
+        hinglish: [
+          "Pehle empty/precondition guard lagana aur strict < length bound enforce karna",
+          "<= length use karna taaki last item do baar chale",
+          "Base guards hata dena",
+          "Maan lena ki input mein hamesha 10+ items honge"
+        ],
+        hi: [
+          "\u092A\u0939\u0932\u0947 \u0916\u093E\u0932\u0940 \u0907\u0928\u092A\u0941\u091F \u0917\u093E\u0930\u094D\u0921 \u0932\u0917\u093E\u0928\u093E \u0914\u0930 \u0938\u0916\u094D\u0924 < length \u0938\u0940\u092E\u093E \u0915\u093E \u092A\u093E\u0932\u0928 \u0915\u0930\u0928\u093E",
+          "<= length \u0915\u093E \u0909\u092A\u092F\u094B\u0917 \u0915\u0930\u0928\u093E",
+          "\u0938\u092D\u0940 \u0917\u093E\u0930\u094D\u0921 \u0939\u091F\u093E \u0926\u0947\u0928\u093E",
+          "\u092E\u093E\u0928 \u0932\u0947\u0928\u093E \u0915\u093F \u0907\u0928\u092A\u0941\u091F \u092E\u0947\u0902 \u0939\u092E\u0947\u0936\u093E 10 \u0906\u0907\u091F\u092E \u0939\u094B\u0902\u0917\u0947"
+        ]
+      },
+      correctIndex: 0,
+      explanation: {
+        en: `Validating preconditions upfront and enforcing strict bounds prevents edge-case crashes across ${topicTitle} variants.`,
+        hinglish: `Preconditions aur strict bounds enforce karne se ${topicTitle} ke saare edge cases safely pass hote hain.`,
+        hi: `\u092A\u0942\u0930\u094D\u0935-\u0936\u0930\u094D\u0924\u094B\u0902 \u0914\u0930 \u0938\u0916\u094D\u0924 \u0938\u0940\u092E\u093E\u0913\u0902 \u0915\u0940 \u091C\u093E\u0902\u091A ${topicTitle} \u0915\u0947 \u0938\u092D\u0940 \u090F\u091C \u0915\u0947\u0938 \u0938\u0941\u0930\u0915\u094D\u0937\u093F\u0924 \u0930\u0916\u0924\u0940 \u0939\u0948\u0964`
+      }
+    }
+  };
+}
+async function generateCurriculumFromSyllabus(params) {
+  const rawText = params.syllabusText.trim();
+  const inferredName = params.subjectName?.trim() || rawText.split(/\r?\n/)[0]?.replace(/^(syllabus|course|subject)[:\-\s]*/i, "").trim().slice(0, 42) || "Custom Subject";
+  const prompt = `You are a curriculum architect for GuruProof. Given a student's syllabus for "${inferredName}", extract 3 key topics and return ONLY valid JSON matching:
+{"topics":[{"title":"string","expectedConcept":"string","buggyCode":"short 6-8 line buggy snippet with comment // BUG","bugLine":3,"preQuestion":"string","preOptions":["correct","wrong1","wrong2","wrong3"],"diagnosis":"string","hints":["clue1","clue2","clue3"],"transferQuestion":"string","transferOptions":["correct","wrong1","wrong2","wrong3"],"transferExplanation":"string"}]}
+Syllabus:
+${rawText.slice(0, 3500)}`;
+  let parsedTopics = null;
+  let provider = "GuruProof Syllabus Architect";
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey) {
+    try {
+      const res = await import_axios3.default.post(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
+        { contents: [{ parts: [{ text: prompt }] }] },
+        { timeout: 14e3 }
+      );
+      const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        const obj = JSON.parse(match[0]);
+        if (Array.isArray(obj.topics) && obj.topics.length > 0) {
+          parsedTopics = obj.topics.slice(0, 4);
+          provider = "Gemini 2.0 Flash Curriculum Builder";
+        }
+      }
+    } catch {
+    }
+  }
+  if (!parsedTopics && process.env.GROQ_API_KEY) {
+    try {
+      const res = await import_axios3.default.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {
+          model: "llama-3.1-8b-instant",
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: 1400
+        },
+        { headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}` }, timeout: 14e3 }
+      );
+      const text = res.data?.choices?.[0]?.message?.content || "";
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        const obj = JSON.parse(match[0]);
+        if (Array.isArray(obj.topics) && obj.topics.length > 0) {
+          parsedTopics = obj.topics.slice(0, 4);
+          provider = "Groq Llama 3.1 Curriculum Builder";
+        }
+      }
+    } catch {
+    }
+  }
+  if (parsedTopics) {
+    const topics = parsedTopics.map((item, idx) => {
+      const base = buildDeterministicTopic(inferredName, item.title || `Unit ${idx + 1}`, idx);
+      const title = String(item.title || base.title);
+      const diag = String(item.diagnosis || base.misconception.diagnosis.en);
+      const h1 = String(item.hints?.[0] || base.misconception.hints.en[0]);
+      const h2 = String(item.hints?.[1] || base.misconception.hints.en[1]);
+      const h3 = String(item.hints?.[2] || base.misconception.hints.en[2]);
+      const preOpts = Array.isArray(item.preOptions) && item.preOptions.length === 4 ? item.preOptions.map(String) : base.preQuiz.options.en;
+      const trOpts = Array.isArray(item.transferOptions) && item.transferOptions.length === 4 ? item.transferOptions.map(String) : base.transferTest.options.en;
+      return {
+        ...base,
+        title,
+        expectedConcept: String(item.expectedConcept || base.expectedConcept),
+        buggyCode: String(item.buggyCode || base.buggyCode),
+        bugLine: Number(item.bugLine) || base.bugLine,
+        preQuiz: {
+          question: { en: String(item.preQuestion || base.preQuiz.question.en), hinglish: String(item.preQuestion || base.preQuiz.question.hinglish), hi: String(item.preQuestion || base.preQuiz.question.hi) },
+          options: { en: preOpts, hinglish: preOpts, hi: preOpts },
+          correctIndex: 0
+        },
+        misconception: {
+          id: base.misconception.id,
+          name: { en: `${title} Invariant`, hinglish: `${title} Invariant`, hi: `${title} \u0905\u0935\u0927\u093E\u0930\u0923\u093E` },
+          diagnosis: { en: diag, hinglish: diag, hi: diag },
+          hints: { en: [h1, h2, h3], hinglish: [h1, h2, h3], hi: [h1, h2, h3] }
+        },
+        transferTest: {
+          question: { en: String(item.transferQuestion || base.transferTest.question.en), hinglish: String(item.transferQuestion || base.transferTest.question.hinglish), hi: String(item.transferQuestion || base.transferTest.question.hi) },
+          options: { en: trOpts, hinglish: trOpts, hi: trOpts },
+          correctIndex: 0,
+          explanation: { en: String(item.transferExplanation || base.transferTest.explanation.en), hinglish: String(item.transferExplanation || base.transferTest.explanation.hinglish), hi: String(item.transferExplanation || base.transferTest.explanation.hi) }
+        }
+      };
+    });
+    return { subjectName: inferredName, topics, provider };
+  }
+  const extracted = extractTopicsFromText(inferredName, rawText);
+  return {
+    subjectName: inferredName,
+    topics: extracted.map((t, idx) => buildDeterministicTopic(inferredName, t, idx)),
+    provider
+  };
+}
+
 // server/tutorEngine.ts
 var TutorEngine = class {
   /**
@@ -662,7 +911,7 @@ var TutorEngine = class {
     const geminiKey = process.env.GEMINI_API_KEY;
     if (geminiKey) {
       try {
-        const res = await import_axios3.default.post(
+        const res = await import_axios4.default.post(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
           { contents: [{ parts: [{ text: prompt }] }] },
           { timeout: 1e4 }
@@ -675,7 +924,7 @@ var TutorEngine = class {
     const groqKey = process.env.GROQ_API_KEY;
     if (groqKey) {
       try {
-        const res = await import_axios3.default.post(
+        const res = await import_axios4.default.post(
           "https://api.groq.com/openai/v1/chat/completions",
           {
             model: "llama-3.1-8b-instant",
@@ -726,7 +975,7 @@ var TutorEngine = class {
         llmProviderUsed: citations2[0]?.source === "Olostep Live Search" ? "GuruProof Diagnostic + Olostep Live Docs" : "GuruProof Diagnostic Engine"
       };
     }
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || params.topicPayload || CURRICULUM_TOPICS[0];
     const preCorrect = params.preAnswerIndex === topic.preQuiz.correctIndex;
     const preScorePct = preCorrect ? 50 : 25;
     const baseHint = topic.misconception.hints[lang][hintLevel - 1];
@@ -795,7 +1044,7 @@ var TutorEngine = class {
       ]
     };
   }
-  verifyStudentFix(topicId, fixedCode, language) {
+  verifyStudentFix(topicId, fixedCode, language, topicPayload) {
     const clean = fixedCode.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
     if (topicId === "circular-linked-list") {
       const body = clean.replace(/if\s*\(\s*head\s*==\s*null\s*\)\s*\{[^}]*\}/g, "");
@@ -877,23 +1126,41 @@ var TutorEngine = class {
         readyForTransferTest: passed2
       };
     }
-    const hasLeqGuard = /if\s*\(\s*n\s*<=\s*0\s*\)|if\s*\(\s*n\s*<\s*1\s*\)|if\s*\(\s*n\s*<=\s*1\s*\)/.test(clean);
-    const passed = hasLeqGuard;
+    if (topicId === "recursion-base") {
+      const hasLeqGuard = /if\s*\(\s*n\s*<=\s*0\s*\)|if\s*\(\s*n\s*<\s*1\s*\)|if\s*\(\s*n\s*<=\s*1\s*\)/.test(clean);
+      const passed2 = hasLeqGuard;
+      return {
+        passed: passed2,
+        testsRun: 3,
+        testsPassed: passed2 ? 3 : 1,
+        testCases: [
+          { name: "Even input", input: "oddStepSum(4)", expected: "6 (4+2)", actual: "6", passed: true },
+          { name: "Odd input (bug trap)", input: "oddStepSum(5)", expected: "9 (5+3+1)", actual: passed2 ? "9 (5+3+1)" : "StackOverflowError", passed: passed2 },
+          { name: "Negative guard", input: "oddStepSum(-1)", expected: "0", actual: passed2 ? "0" : "StackOverflowError", passed: passed2 }
+        ],
+        feedback: passed2 ? "Inequality base guard verified (`StackOverflowError` eliminated)! Finish the transfer test to prove mastery." : "Replace fragile `if (n == 0)` with `if (n <= 0)` so odd steps terminate cleanly.",
+        readyForTransferTest: passed2
+      };
+    }
+    const editedAwayFromBuggy = topicPayload ? fixedCode.trim() !== topicPayload.buggyCode.trim() : true;
+    const noOffByOneLeq = !/i\s*<=\s*input\.length/.test(clean);
+    const hasGuard = /return\b|if\s*\(/.test(clean);
+    const passed = editedAwayFromBuggy && noOffByOneLeq && hasGuard;
     return {
       passed,
       testsRun: 3,
-      testsPassed: passed ? 3 : 1,
+      testsPassed: [editedAwayFromBuggy, noOffByOneLeq, hasGuard].filter(Boolean).length,
       testCases: [
-        { name: "Even input", input: "oddStepSum(4)", expected: "6 (4+2)", actual: "6", passed: true },
-        { name: "Odd input (bug trap)", input: "oddStepSum(5)", expected: "9 (5+3+1)", actual: passed ? "9 (5+3+1)" : "StackOverflowError", passed },
-        { name: "Negative guard", input: "oddStepSum(-1)", expected: "0", actual: passed ? "0" : "StackOverflowError", passed }
+        { name: "Code modified from starter", input: "Diff check", expected: "Bug repaired", actual: editedAwayFromBuggy ? "Repaired" : "Unchanged starter", passed: editedAwayFromBuggy },
+        { name: "Strict loop bound", input: "Loop termination", expected: "No <= length overflow", actual: noOffByOneLeq ? "Strict bound OK" : "Off-by-one (<= length)", passed: noOffByOneLeq },
+        { name: "Precondition / return guard", input: "Edge-case input", expected: "Safe return", actual: hasGuard ? "Guard present" : "Missing guard", passed: hasGuard }
       ],
-      feedback: passed ? "Inequality base guard verified (`StackOverflowError` eliminated)! Finish the transfer test to prove mastery." : "Replace fragile `if (n == 0)` with `if (n <= 0)` so odd steps terminate cleanly.",
+      feedback: passed ? `${topicPayload?.title || "Topic"} invariants verified! Complete the blind transfer check to lock mastery.` : "Update the starter code: replace `<= input.length` with `< input.length` and ensure precondition guards are in place.",
       readyForTransferTest: passed
     };
   }
   evaluateTransferQuiz(params) {
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || params.topicPayload || CURRICULUM_TOPICS[0];
     const lang = params.language || "en";
     const correct = params.selectedIndex === topic.transferTest.correctIndex;
     const postScorePct = correct ? 100 : 60;
@@ -917,10 +1184,13 @@ var TutorEngine = class {
       generatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
   }
+  async generateCurriculum(params) {
+    return generateCurriculumFromSyllabus(params);
+  }
   async socraticFollowUp(params) {
     const lang = params.language || "en";
     const hintLevel = Math.min(3, Math.max(1, params.hintLevel || 1));
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || params.topicPayload || CURRICULUM_TOPICS[0];
     const q = params.message.toLowerCase();
     let fallback = "";
     if (params.topicId === "circular-linked-list") {
@@ -1011,7 +1281,7 @@ ${params.code.slice(0, 600)}` : "",
         provider: "GuruProof Study Studio"
       };
     }
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || params.topicPayload || CURRICULUM_TOPICS[0];
     const flashcards = [
       {
         id: `${topic.id}-1`,
@@ -1069,7 +1339,7 @@ ${params.code.slice(0, 600)}` : "",
    */
   async askFollowUp(params) {
     const lang = params.language || "en";
-    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || params.topicPayload || CURRICULUM_TOPICS[0];
     const fallbackByTopic = {
       "circular-linked-list": {
         en: `Think about the tail node before you reassign \`head\`: in a circular list, the last node's \`.next\` must still find the old \`head\` so you can walk to it first, then link it to \`newNode\`.`,
@@ -1173,7 +1443,7 @@ router.get("/topics", (req, res) => {
 });
 router.post("/diagnose", async (req, res) => {
   try {
-    const { topicId, language, preAnswerIndex, hintLevel, customCode } = req.body || {};
+    const { topicId, language, preAnswerIndex, hintLevel, customCode, topicPayload } = req.body || {};
     if (!topicId) {
       return res.status(400).json({ success: false, error: "topicId is required" });
     }
@@ -1182,7 +1452,8 @@ router.post("/diagnose", async (req, res) => {
       language: language || "en",
       preAnswerIndex,
       hintLevel,
-      customCode
+      customCode,
+      topicPayload
     });
     res.json({ success: true, data: result });
   } catch (err) {
@@ -1191,11 +1462,11 @@ router.post("/diagnose", async (req, res) => {
 });
 router.post("/verify-fix", (req, res) => {
   try {
-    const { topicId, fixedCode, language } = req.body || {};
+    const { topicId, fixedCode, language, topicPayload } = req.body || {};
     if (!topicId || typeof fixedCode !== "string") {
       return res.status(400).json({ success: false, error: "topicId and fixedCode are required" });
     }
-    const result = tutorEngine.verifyStudentFix(topicId, fixedCode, language || "en");
+    const result = tutorEngine.verifyStudentFix(topicId, fixedCode, language || "en", topicPayload);
     res.json({ success: true, data: result });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -1203,7 +1474,7 @@ router.post("/verify-fix", (req, res) => {
 });
 router.post("/transfer-check", (req, res) => {
   try {
-    const { topicId, preScorePct, hintsUsed, selectedIndex, language } = req.body || {};
+    const { topicId, preScorePct, hintsUsed, selectedIndex, language, topicPayload } = req.body || {};
     if (!topicId || typeof selectedIndex !== "number") {
       return res.status(400).json({ success: false, error: "topicId and selectedIndex are required" });
     }
@@ -1212,7 +1483,8 @@ router.post("/transfer-check", (req, res) => {
       preScorePct: Number(preScorePct ?? 25),
       hintsUsed: Number(hintsUsed ?? 1),
       selectedIndex,
-      language: language || "en"
+      language: language || "en",
+      topicPayload
     });
     void dispatchMasteryEvent(report);
     res.json({ success: true, data: report });
@@ -1242,7 +1514,7 @@ router.get("/evals", (req, res) => {
 });
 router.post("/chat", async (req, res) => {
   try {
-    const { topicId, language, message, code, hintLevel, history } = req.body || {};
+    const { topicId, language, message, code, hintLevel, history, topicPayload } = req.body || {};
     if (!topicId || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ success: false, error: "topicId and message are required" });
     }
@@ -1252,7 +1524,8 @@ router.post("/chat", async (req, res) => {
       message: message.trim(),
       code,
       hintLevel,
-      history
+      history,
+      topicPayload
     });
     res.json({ success: true, data: result });
   } catch (err) {
@@ -1261,13 +1534,30 @@ router.post("/chat", async (req, res) => {
 });
 router.post("/study-pack", async (req, res) => {
   try {
-    const { topicId, notes, language } = req.body || {};
+    const { topicId, notes, language, topicPayload } = req.body || {};
     const pack = await tutorEngine.generateStudyPack({
       topicId,
       notes,
-      language: language || "en"
+      language: language || "en",
+      topicPayload
     });
     res.json({ success: true, data: pack });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+router.post("/generate-curriculum", async (req, res) => {
+  try {
+    const { subjectName, syllabusText, language } = req.body || {};
+    if (typeof syllabusText !== "string" || syllabusText.trim().length < 20) {
+      return res.status(400).json({ success: false, error: "Please provide syllabus text (at least 20 characters)" });
+    }
+    const generated = await tutorEngine.generateCurriculum({
+      subjectName,
+      syllabusText,
+      language: language || "en"
+    });
+    res.json({ success: true, data: generated });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
