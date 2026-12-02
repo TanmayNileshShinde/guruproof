@@ -8,6 +8,8 @@
     background-color: #f8fafc;
     color: #0f172a;
     color-scheme: light;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
