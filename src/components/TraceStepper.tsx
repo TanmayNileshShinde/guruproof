@@ -103,7 +103,7 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
       />
 
       {/* Stepper frame tabs */}
-      <div className="mb-3 grid grid-cols-4 gap-2">
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {steps.map((step, idx) => {
           const selected = idx === activeIndex;
           return (

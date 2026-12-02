@@ -441,7 +441,7 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
   };
 
   return (
-    <div className="relative mb-3 h-[230px] w-full overflow-hidden rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#06080f]">
+    <div className="relative mb-3 h-[190px] w-full overflow-hidden rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#06080f] sm:h-[230px]">
       <div className="pointer-events-none absolute left-2.5 top-2 z-10 flex items-center gap-2 rounded bg-[#07080d]/80 px-2 py-0.5 font-mono text-[11px] text-[#8d96aa] backdrop-blur">
         <span
           className={`h-1.5 w-1.5 rounded-full ${

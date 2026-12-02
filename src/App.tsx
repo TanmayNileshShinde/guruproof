@@ -599,7 +599,16 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+    <div className="min-h-screen overflow-x-clip bg-slate-50 text-slate-900 lg:flex">
+      {/* Mobile Drawer Backdrop */}
+      {mobileNavOpen && (
+        <div
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs lg:hidden"
+          aria-hidden="true"
+        />
+      )}
+
       {/* Left Navigation Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0 ${
@@ -693,18 +702,18 @@ export function App() {
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Utility Header */}
-        <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 px-5 py-3 backdrop-blur-md">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-3.5 py-2.5 backdrop-blur-md sm:px-5 sm:py-3">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-4">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 lg:hidden"
+                className="shrink-0 rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 lg:hidden"
                 aria-label="Open navigation"
               >
                 <Menu className="h-4 w-4" />
               </button>
-              <div className="text-sm font-semibold text-slate-700">
+              <div className="truncate text-xs font-semibold text-slate-700 sm:text-sm">
                 {page === "home" && "Curriculum Overview"}
                 {page === "lab" && (activeTopic?.title || "Interactive Lab")}
                 {page === "custom" && "Custom Snippet Debugger"}
@@ -714,13 +723,13 @@ export function App() {
             </div>
 
             {/* Language Selector */}
-            <div className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+            <div className="inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold sm:text-xs">
               {LANGUAGES.map((lang) => (
                 <button
                   key={lang.id}
                   type="button"
                   onClick={() => handleLanguageChange(lang.id)}
-                  className={`rounded-lg px-3 py-1.5 transition ${
+                  className={`rounded-lg px-2 py-1 transition sm:px-3 sm:py-1.5 ${
                     language === lang.id
                       ? "bg-white text-blue-600 shadow-sm"
                       : "text-slate-600 hover:text-slate-900"
@@ -733,7 +742,7 @@ export function App() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-7">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-5 pb-24 sm:px-5 sm:py-7 lg:pb-8">
           {errorBanner && (
             <div className="mb-6 flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
               <span>{errorBanner}</span>
@@ -1557,7 +1566,7 @@ export function App() {
                         </span>
                       </div>
 
-                      <div className="mt-5 grid grid-cols-3 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="mt-5 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3 sm:gap-4">
                         <div>
                           <div className="text-xs font-medium text-slate-500">Mastery Gain</div>
                           <div className="mt-1 font-mono text-2xl font-bold text-emerald-600">
@@ -1717,6 +1726,40 @@ export function App() {
             <EvalSuiteView report={evalReport} loading={evalLoading} onRefresh={handleRefreshEvals} />
           )}
         </main>
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-slate-200 bg-white/95 px-1 py-1.5 backdrop-blur-md lg:hidden">
+          {[
+            { id: "home" as PageRoute, label: "Hub", icon: <Home className="h-4 w-4" /> },
+            { id: "lab" as PageRoute, label: "Lab", icon: <Code2 className="h-4 w-4" /> },
+            { id: "custom" as PageRoute, label: "Custom", icon: <Terminal className="h-4 w-4" /> },
+            { id: "studio" as PageRoute, label: "Studio", icon: <BookOpen className="h-4 w-4" /> },
+            { id: "evals" as PageRoute, label: "Evals", icon: <FlaskConical className="h-4 w-4" /> },
+          ].map((item) => {
+            const active = page === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (item.id === "lab") {
+                    navigate("lab", activeTopic?.id || topics[0]?.id);
+                  } else if (item.id === "custom") {
+                    openCustomPage();
+                  } else {
+                    navigate(item.id);
+                  }
+                }}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition ${
+                  active ? "text-blue-600" : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );
