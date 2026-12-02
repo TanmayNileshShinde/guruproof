@@ -1297,13 +1297,13 @@ ${params.code.slice(0, 600)}` : "",
       },
       {
         id: `${topic.id}-3`,
-        front: lang === "hinglish" ? "First Socratic clue bina answer dekhe:" : "Socratic self-check prompt:",
+        front: lang === "hinglish" ? `${topic.title}: Bina solution dekhe, kaunsa invariant check karna chahiye?` : `${topic.title}: What key question reveals the bug without seeing the fix?`,
         back: topic.misconception.hints[lang][0],
         tag: "Self-Check"
       },
       {
         id: `${topic.id}-4`,
-        front: lang === "hinglish" ? "Blind Transfer Insight:" : "Transfer Principle:",
+        front: lang === "hinglish" ? `${topic.title}: Ye concept kisi naye unseen problem par kaise apply hota hai?` : `${topic.title}: How does this principle transfer to an unseen variant?`,
         back: topic.transferTest.explanation[lang],
         tag: "Transfer"
       }
@@ -1494,7 +1494,7 @@ router.post("/transfer-check", (req, res) => {
 });
 router.post("/ask-tutor", async (req, res) => {
   try {
-    const { topicId, question, language, currentCode } = req.body || {};
+    const { topicId, question, language, currentCode, topicPayload } = req.body || {};
     if (!topicId || typeof question !== "string" || !question.trim()) {
       return res.status(400).json({ success: false, error: "topicId and question are required" });
     }
@@ -1502,7 +1502,8 @@ router.post("/ask-tutor", async (req, res) => {
       topicId,
       question: question.trim(),
       language: language || "en",
-      currentCode
+      currentCode,
+      topicPayload
     });
     res.json({ success: true, data: result });
   } catch (err) {
