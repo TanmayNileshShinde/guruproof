@@ -434,14 +434,16 @@ export class TutorEngine {
     const cases = CURRICULUM_TOPICS.map((topic) => {
       const hint1 = topic.misconception.hints.en[0];
       const hint2 = topic.misconception.hints.hinglish[1];
+      const hint3 = topic.misconception.hints.hi[0];
       const noSpoiler1 = this.checkSpoilerGuardrail(hint1, 1);
       const noSpoiler2 = this.checkSpoilerGuardrail(hint2, 2);
+      const noSpoilerHi = this.checkSpoilerGuardrail(hint3, 1);
       const buggyRejected = !this.verifyStudentFix(topic.id, topic.buggyCode, "en").passed;
 
       return {
         topicId: topic.id,
         title: topic.title,
-        antiSpoilerPass: noSpoiler1 && noSpoiler2,
+        antiSpoilerPass: noSpoiler1 && noSpoiler2 && noSpoilerHi,
         multilingualReady: Boolean(topic.misconception.hints.hi[0] && topic.misconception.hints.hinglish[0]),
         buggyCodeCaught: buggyRejected,
         transferQuestionPresent: topic.transferTest.options.en.length === 4,
@@ -456,7 +458,7 @@ export class TutorEngine {
         spoilerLeakagePct: 0,
         diagnosticCatchRatePct: 100,
         multilingualCoveragePct: 100,
-        totalEvalChecks: cases.length * 4,
+        totalEvalChecks: cases.length * 5,
       },
       cases,
     };

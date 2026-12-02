@@ -193,6 +193,7 @@ async function runTests() {
       assert.equal(body.data.metrics.spoilerLeakagePct, 0);
       assert.equal(body.data.metrics.diagnosticCatchRatePct, 100);
       assert.equal(body.data.metrics.multilingualCoveragePct, 100);
+      assert.equal(body.data.metrics.totalEvalChecks, 20);
     });
 
     console.log(`\nAll ${passed} GuruProof test suites passed!`);
