@@ -435,6 +435,20 @@ export function App() {
                   <span className="rounded-[6px] border border-[#4cc38a]/30 bg-[#4cc38a]/10 px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#4cc38a]">
                     {Object.keys(masteredLabs).length} / {topics.length || 4} mastered
                   </span>
+                  {Object.keys(masteredLabs).length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMasteredLabs({});
+                        try {
+                          localStorage.removeItem("guruproof-mastery");
+                        } catch {}
+                      }}
+                      className="text-[11px] font-mono text-[#8d96aa] underline hover:text-[#eef0f5]"
+                    >
+                      Reset progress
+                    </button>
+                  )}
                 </div>
 
                 <button

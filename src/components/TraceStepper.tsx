@@ -40,7 +40,19 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
   if (!steps.length || !current) return null;
 
   return (
-    <div className="rounded-[12px] border border-[#eef0f5]/[0.08] bg-[#07080d] p-4">
+    <div
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowLeft") {
+          setAutoPlay(false);
+          setActiveIndex((i) => Math.max(0, i - 1));
+        } else if (e.key === "ArrowRight") {
+          setAutoPlay(false);
+          setActiveIndex((i) => Math.min(steps.length - 1, i + 1));
+        }
+      }}
+      className="rounded-[12px] border border-[#eef0f5]/[0.08] bg-[#07080d] p-4 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#38bdf8]"
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[14px] font-medium text-[#eef0f5]">Memory trace</span>
 
