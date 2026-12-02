@@ -100,6 +100,48 @@ export interface HealthResponse {
   timestamp: string;
 }
 
+export interface SocraticChatMessage {
+  role: "user" | "tutor";
+  text: string;
+  spoilerGuardrailPassed?: boolean;
+  provider?: string;
+}
+
+export interface StudyFlashcard {
+  id: string;
+  front: string;
+  back: string;
+  tag: string;
+}
+
+export interface StudyCheckpoint {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface StudyPackResponse {
+  title: string;
+  language: TutorLanguage;
+  summaryBullets: string[];
+  flashcards: StudyFlashcard[];
+  checkpoints: StudyCheckpoint[];
+  provider: string;
+}
+
+export type MasteryTier = "new" | "attempted" | "familiar" | "mastered";
+
+export interface TopicMasteryRecord {
+  topicId: string;
+  tier: MasteryTier;
+  preScorePct: number;
+  postScorePct?: number;
+  masteryDeltaPct?: number;
+  hintsUsed?: number;
+  updatedAt: string;
+}
+
 export interface PedagogicalEvalReport {
   evaluatedAt: string;
   suitePassed: boolean;

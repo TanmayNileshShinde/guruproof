@@ -5,6 +5,7 @@ import {
   HealthResponse,
   MasteryProofReport,
   PedagogicalEvalReport,
+  StudyPackResponse,
   TutorLanguage,
 } from "./types";
 
@@ -83,6 +84,36 @@ export const tutorApi = {
       success: boolean;
       data: { answer: string; spoilerGuardrailPassed: boolean; provider: string };
     }>("/api/ask-tutor", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+    return res.data;
+  },
+
+  socraticChat: async (params: {
+    topicId: string;
+    language: TutorLanguage;
+    message: string;
+    code?: string;
+    hintLevel?: number;
+    history?: Array<{ role: "user" | "tutor"; text: string }>;
+  }): Promise<{ reply: string; spoilerGuardrailPassed: boolean; provider: string }> => {
+    const res = await requestJson<{
+      success: boolean;
+      data: { reply: string; spoilerGuardrailPassed: boolean; provider: string };
+    }>("/api/chat", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+    return res.data;
+  },
+
+  generateStudyPack: async (params: {
+    topicId?: string;
+    notes?: string;
+    language: TutorLanguage;
+  }): Promise<StudyPackResponse> => {
+    const res = await requestJson<{ success: boolean; data: StudyPackResponse }>("/api/study-pack", {
       method: "POST",
       body: JSON.stringify(params),
     });

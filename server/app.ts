@@ -107,6 +107,40 @@ router.get("/evals", (req, res) => {
   res.json({ success: true, data: tutorEngine.runPedagogicalEvals() });
 });
 
+router.post("/chat", async (req, res) => {
+  try {
+    const { topicId, language, message, code, hintLevel, history } = req.body || {};
+    if (!topicId || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({ success: false, error: "topicId and message are required" });
+    }
+    const result = await tutorEngine.socraticFollowUp({
+      topicId,
+      language: (language as TutorLanguage) || "en",
+      message: message.trim(),
+      code,
+      hintLevel,
+      history,
+    });
+    res.json({ success: true, data: result });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post("/study-pack", async (req, res) => {
+  try {
+    const { topicId, notes, language } = req.body || {};
+    const pack = await tutorEngine.generateStudyPack({
+      topicId,
+      notes,
+      language: (language as TutorLanguage) || "en",
+    });
+    res.json({ success: true, data: pack });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.use("/api", router);
 app.use("/", router);
 

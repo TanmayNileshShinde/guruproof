@@ -196,6 +196,66 @@ async function runTests() {
       assert.equal(body.data.metrics.totalEvalChecks, 20);
     });
 
+    await test("POST /api/verify-fix validates custom code invariants", async () => {
+      const badCustom = await jsonRequest<any>(baseUrl, "/verify-fix", {
+        method: "POST",
+        body: JSON.stringify({
+          topicId: "custom",
+          fixedCode: "while (left <= right) { left = mid; }",
+          language: "en",
+        }),
+      });
+      assert.equal(badCustom.status, 200);
+      assert.equal(badCustom.body.data.passed, false);
+
+      const goodCustom = await jsonRequest<any>(baseUrl, "/verify-fix", {
+        method: "POST",
+        body: JSON.stringify({
+          topicId: "custom",
+          fixedCode: "if (n <= 0) return 0;\nreturn n + oddStepSum(n - 2);",
+          language: "en",
+        }),
+      });
+      assert.equal(goodCustom.status, 200);
+      assert.equal(goodCustom.body.data.passed, true);
+    });
+
+    await test("POST /api/chat returns Socratic follow-up without leaking solution", async () => {
+      const { status, body } = await jsonRequest<any>(baseUrl, "/chat", {
+        method: "POST",
+        body: JSON.stringify({
+          topicId: "circular-linked-list",
+          language: "hinglish",
+          message: "Why does while loop hang if head moves first?",
+          hintLevel: 1,
+        }),
+      });
+      assert.equal(status, 200);
+      assert.equal(body.success, true);
+      assert.equal(body.data.spoilerGuardrailPassed, true);
+      assert.ok(body.data.reply.length > 20);
+    });
+
+    await test("POST /api/study-pack generates flashcards and recall checkpoints from notes and topics", async () => {
+      const topicPack = await jsonRequest<any>(baseUrl, "/study-pack", {
+        method: "POST",
+        body: JSON.stringify({ topicId: "binary-search", language: "en" }),
+      });
+      assert.equal(topicPack.status, 200);
+      assert.ok(topicPack.body.data.flashcards.length >= 3);
+      assert.equal(topicPack.body.data.checkpoints.length, 2);
+
+      const notesPack = await jsonRequest<any>(baseUrl, "/study-pack", {
+        method: "POST",
+        body: JSON.stringify({
+          notes: "Binary search shrinks the window by half on sorted arrays. Always move left = mid + 1 when arr[mid] < target.",
+          language: "hinglish",
+        }),
+      });
+      assert.equal(notesPack.status, 200);
+      assert.ok(notesPack.body.data.flashcards.length >= 3);
+    });
+
     console.log(`\nAll ${passed} GuruProof test suites passed!`);
   } finally {
     server.close();

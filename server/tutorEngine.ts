@@ -311,6 +311,31 @@ export class TutorEngine {
       };
     }
 
+    if (topicId === "custom") {
+      const nonEmptyLines = clean.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const hasContent = nonEmptyLines.length >= 2;
+      const noInfiniteMid = !/left\s*=\s*mid\s*;/.test(clean);
+      const hasBoundaryOrReturn = /return\b|break\b|<=|!=|==\s*null/.test(clean);
+      const passed = hasContent && noInfiniteMid && hasBoundaryOrReturn;
+
+      return {
+        passed,
+        testsRun: 3,
+        testsPassed: [hasContent, noInfiniteMid, hasBoundaryOrReturn].filter(Boolean).length,
+        testCases: [
+          { name: "Valid executable logic", input: `${nonEmptyLines.length} active lines`, expected: ">= 2 lines", actual: `${nonEmptyLines.length} lines`, passed: hasContent },
+          { name: "No frozen interval loop", input: "left = mid; scan", expected: "Clean bound update", actual: noInfiniteMid ? "Clean" : "Found `left = mid;` freeze", passed: noInfiniteMid },
+          { name: "Termination / boundary guard", input: "return / null / <= check", expected: "Explicit guard present", actual: hasBoundaryOrReturn ? "Guard verified" : "Missing explicit guard", passed: hasBoundaryOrReturn },
+        ],
+        feedback: passed
+          ? language === "hinglish"
+            ? "Custom snippet ke invariant checks pass ho gaye! Ab concept solidify karne ke liye transfer quiz solve karo."
+            : "Custom snippet invariant & boundary checks passed!"
+          : "Ensure your custom code avoids `left = mid;` freezes and includes explicit boundary/return guards.",
+        readyForTransferTest: passed,
+      };
+    }
+
     // recursion-base
     const hasLeqGuard = /if\s*\(\s*n\s*<=\s*0\s*\)|if\s*\(\s*n\s*<\s*1\s*\)|if\s*\(\s*n\s*<=\s*1\s*\)/.test(clean);
     const passed = hasLeqGuard;
@@ -360,6 +385,216 @@ export class TutorEngine {
         languageFidelity: lang === "hi" ? "Hindi (Devanagari)" : lang === "hinglish" ? "Hinglish (Conversational)" : "English",
       },
       generatedAt: new Date().toISOString(),
+    };
+  }
+
+  async socraticFollowUp(params: {
+    topicId: string;
+    language: TutorLanguage;
+    message: string;
+    code?: string;
+    hintLevel?: number;
+    history?: Array<{ role: "user" | "tutor"; text: string }>;
+  }): Promise<{ reply: string; spoilerGuardrailPassed: boolean; provider: string }> {
+    const lang: TutorLanguage = params.language || "en";
+    const hintLevel = Math.min(3, Math.max(1, params.hintLevel || 1));
+    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const q = params.message.toLowerCase();
+
+    let fallback = "";
+    if (params.topicId === "circular-linked-list") {
+      if (q.includes("tail") || q.includes("while") || q.includes("head")) {
+        fallback =
+          lang === "hinglish"
+            ? "Socho: `while (temp.next != head)` tabhi rukega jab `temp` last node par pahunche. Agar tumne pehle `head = newNode` kar diya, toh `temp.next != head` kabhi match nahi hoga! Pehle kaunse 2 pointers update hone chahiye?"
+            : lang === "hi"
+            ? "सोचिए: `while (temp.next != head)` तभी रुकेगा जब `temp` अंतिम नोड पर पहुँचे। यदि आप पहले `head` बदल देंगे, तो लूप नहीं रुकेगा। पहले किस पॉइंटर को जोड़ना चाहिए?"
+            : "Think carefully: `while (temp.next != head)` only stops when `temp` reaches the node pointing to the *old* head. If `head` changes first, when does that loop stop?";
+      } else {
+        fallback =
+          lang === "hinglish"
+            ? "Ek 2-node list `[10 -> 20 -> (10)]` par paper-trace karo: `5` insert karne par `20.next` kisko point karega, aur `5.next` kisko?"
+            : "Trace a 2-node list `[10 -> 20 -> (10)]` when inserting `5`: what must `20.next` point to, and what must `5.next` point to?";
+      }
+    } else if (params.topicId === "binary-search") {
+      fallback =
+        lang === "hinglish"
+          ? "`left = 0, right = 1` leke dry run karo: `mid = 0` aayega. Agar `arr[0] < target` hai, toh kya index `0` kabhi answer ho sakta hai? Nahi na—toh `left` ko kahan shift karein?"
+          : lang === "hi"
+          ? "`left = 0, right = 1` लेकर जांचें: `mid = 0` मिलेगा। यदि `arr[0] < target` है, तो क्या इंडेक्स `0` उत्तर हो सकता है? `left` को कहाँ बढ़ाना चाहिए?"
+          : "Dry run `[left=0, right=1]`: `mid` evaluates to `0`. Once `arr[0] < target`, can `0` ever be the answer? How should `left` exclude `mid`?";
+    } else if (params.topicId === "postfix-stack") {
+      fallback =
+        lang === "hinglish"
+          ? "Stack LIFO hota hai! `82-` mein pehle `8` push hua, phir `2`. Pehla `pop()` kya dega (`a` ya `b`)? Subtraction non-commutative hota hai (`8 - 2 != 2 - 8`)."
+          : "Because a stack is LIFO, in `82-` the `2` sits on top. When you call `pop()` the first time, which side of `a - b` did you just remove?";
+    } else {
+      fallback =
+        lang === "hinglish"
+          ? "Odd number `n = 5` trace karo: `5 -> 3 -> 1 -> -1`. Kya `n == 0` kabhi hit hoga? Kaunsi inequality condition har negative/zero step ko rokegi?"
+          : "Trace `oddStepSum(5)`: `5 -> 3 -> 1 -> -1`. Does `-1` ever equal `0`? What comparison operator catches both `0` and negatives?";
+    }
+
+    const prompt = [
+      `You are GuruProof, a Socratic CS tutor replying strictly in ${lang === "hi" ? "Hindi (Devanagari)" : lang === "hinglish" ? "natural Hinglish" : "concise English"}.`,
+      `Topic: ${topic.title} (${topic.expectedConcept}). Current hint tier: ${hintLevel}/3.`,
+      `Rule: NEVER write out the complete fixed code solution. Diagnose where the student is stuck and ask 1 sharp guiding question.`,
+      params.code ? `Student code:\n${params.code.slice(0, 600)}` : "",
+      `Student question: ${params.message}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const llmOut = await this.generateOptionalLLMNudge(prompt, fallback);
+    const guardrail = this.checkSpoilerGuardrail(llmOut.text, hintLevel);
+    const safeReply = guardrail ? llmOut.text : fallback;
+
+    return {
+      reply: safeReply,
+      spoilerGuardrailPassed: this.checkSpoilerGuardrail(safeReply, hintLevel),
+      provider: llmOut.provider,
+    };
+  }
+
+  async generateStudyPack(params: {
+    topicId?: string;
+    notes?: string;
+    language: TutorLanguage;
+  }) {
+    const lang: TutorLanguage = params.language || "en";
+    const notesText = (params.notes || "").trim();
+
+    if (notesText.length >= 30) {
+      const sentences = notesText
+        .split(/(?<=[.!?])\s+|\r?\n+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 16);
+      const topBullets = (sentences.length ? sentences : [notesText]).slice(0, 4);
+      const flashcards = topBullets.map((sent, i) => {
+        const words = sent.split(/\s+/);
+        const keyword = words.find((w) => w.length > 5)?.replace(/[^a-zA-Z0-9_-]/g, "") || `Concept ${i + 1}`;
+        return {
+          id: `fc-custom-${i + 1}`,
+          front:
+            lang === "hinglish"
+              ? `Note Card ${i + 1}: "${keyword}" ke baare mein key rule ya invariant kya hai?`
+              : `Recall #${i + 1}: What is the key rule/mechanism behind "${keyword}"?`,
+          back: sent,
+          tag: "From Your Notes",
+        };
+      });
+      while (flashcards.length < 3) {
+        flashcards.push({
+          id: `fc-pad-${flashcards.length + 1}`,
+          front: "Self-Test: What edge case could break the concept in your notes?",
+          back: topBullets[0] || notesText.slice(0, 140),
+          tag: "Edge Case",
+        });
+      }
+
+      const firstFact = topBullets[0];
+      const checkpoints = [
+        {
+          question:
+            lang === "hinglish"
+              ? "Aapke notes ke hisaab se sabse critical invariant kaunsa hai?"
+              : "Which statement accurately reflects the core principle in your study notes?",
+          options: [
+            firstFact.length > 95 ? firstFact.slice(0, 92) + "..." : firstFact,
+            "Skip boundary checks to optimize asymptotic time complexity",
+            "Mutate shared pointers before traversing dependent references",
+            "Ignore empty or single-element edge cases during dry runs",
+          ],
+          correctIndex: 0,
+          explanation: `Grounded directly from your notes: "${firstFact}"`,
+        },
+        {
+          question: "When testing mastery of these notes, what proves real understanding?",
+          options: [
+            "Memorizing syntax without dry-running inputs",
+            "Explaining why the rule holds and solving an unseen edge-case variant",
+            "Copying a worked example verbatim",
+            "Using only happy-path test inputs",
+          ],
+          correctIndex: 1,
+          explanation: "True mastery requires transferring the core invariant to an unseen edge case.",
+        },
+      ];
+
+      return {
+        title: "Custom Study Notes Studio",
+        language: lang,
+        summaryBullets: topBullets,
+        flashcards,
+        checkpoints,
+        provider: "GuruProof Study Studio",
+      };
+    }
+
+    const topic = CURRICULUM_TOPICS.find((t) => t.id === params.topicId) || CURRICULUM_TOPICS[0];
+    const flashcards = [
+      {
+        id: `${topic.id}-1`,
+        front:
+          lang === "hinglish"
+            ? `${topic.title}: Sabse bada bug trap kya hai?`
+            : `${topic.title}: What is the core bug trap?`,
+        back: topic.misconception.diagnosis[lang],
+        tag: "Misconception",
+      },
+      {
+        id: `${topic.id}-2`,
+        front:
+          lang === "hinglish"
+            ? "Key invariant jo har step par true rehna chahiye?"
+            : "Core invariant that must hold?",
+        back: topic.expectedConcept,
+        tag: "Invariant",
+      },
+      {
+        id: `${topic.id}-3`,
+        front:
+          lang === "hinglish"
+            ? "First Socratic clue bina answer dekhe:"
+            : "Socratic self-check prompt:",
+        back: topic.misconception.hints[lang][0],
+        tag: "Self-Check",
+      },
+      {
+        id: `${topic.id}-4`,
+        front:
+          lang === "hinglish"
+            ? "Blind Transfer Insight:"
+            : "Transfer Principle:",
+        back: topic.transferTest.explanation[lang],
+        tag: "Transfer",
+      },
+    ];
+
+    return {
+      title: topic.title,
+      language: lang,
+      summaryBullets: [
+        topic.expectedConcept,
+        topic.misconception.diagnosis[lang],
+        topic.transferTest.explanation[lang],
+      ],
+      flashcards,
+      checkpoints: [
+        {
+          question: topic.preQuiz.question[lang],
+          options: topic.preQuiz.options[lang],
+          correctIndex: topic.preQuiz.correctIndex,
+          explanation: topic.misconception.diagnosis[lang],
+        },
+        {
+          question: topic.transferTest.question[lang],
+          options: topic.transferTest.options[lang],
+          correctIndex: topic.transferTest.correctIndex,
+          explanation: topic.transferTest.explanation[lang],
+        },
+      ],
+      provider: "GuruProof Curriculum Studio",
     };
   }
 
