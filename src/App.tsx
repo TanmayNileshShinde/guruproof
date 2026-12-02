@@ -2,18 +2,25 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
   Check,
   Code2,
   FlaskConical,
   Lightbulb,
+  MessageSquare,
   Play,
+  Printer,
   RotateCcw,
+  Send,
   Shield,
+  Square,
   Terminal,
+  Volume2,
   X,
 } from "lucide-react";
 import { tutorApi } from "./api";
 import { EvalSuiteView } from "./components/EvalSuiteView";
+import { StudyStudioView } from "./components/StudyStudioView";
 import { TraceStepper } from "./components/TraceStepper";
 import {
   DiagnosticResponse,
@@ -21,9 +28,15 @@ import {
   FixVerificationResult,
   HealthResponse,
   MasteryProofReport,
+  MasteryTier,
   PedagogicalEvalReport,
+  SocraticChatMessage,
+  TopicMasteryRecord,
   TutorLanguage,
 } from "./types";
+
+const MASTERY_STORAGE_KEY = "guruproof_mastery_v1";
+const TIER_RANK: Record<MasteryTier, number> = { new: 0, attempted: 1, familiar: 2, mastered: 3 };
 
 const LANGUAGES: Array<{ id: TutorLanguage; label: string }> = [
   { id: "en", label: "English" },
@@ -93,7 +106,7 @@ const UI_COPY: Record<
 };
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<"tutor" | "evals">("tutor");
+  const [activeTab, setActiveTab] = useState<"tutor" | "studio" | "evals">("tutor");
   const [language, setLanguage] = useState<TutorLanguage>("en");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [topics, setTopics] = useState<DiagnosticTopic[]>([]);
@@ -112,27 +125,63 @@ export function App() {
   const [transferIndex, setTransferIndex] = useState<number | undefined>(undefined);
   const [masteryReport, setMasteryReport] = useState<MasteryProofReport | null>(null);
 
-  const [loadingDiagnosis, setLoadingDiagnosis] = useState(false);
-  const [loadingVerify, setLoadingVerify] = useState(false);
-  const [loadingTransfer, setLoadingTransfer] = useState(false);
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [chatMessages, setChatMessages] = useState<SocraticChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [loadingChat, setLoadingChat] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
-  const [followUpQuestion, setFollowUpQuestion] = useState("");
-  const [followUpLoading, setFollowUpLoading] = useState(false);
-  const [followUpReply, setFollowUpReply] = useState<{
-    answer: string;
-    spoilerGuardrailPassed: boolean;
-    provider: string;
-  } | null>(null);
-
-  const [masteredLabs, setMasteredLabs] = useState<Record<string, number>>(() => {
+  const [masteryMap, setMasteryMap] = useState<Record<string, TopicMasteryRecord>>(() => {
     try {
-      const raw = localStorage.getItem("guruproof-mastery");
+      const raw = localStorage.getItem(MASTERY_STORAGE_KEY);
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
     }
   });
+
+  const [loadingDiagnosis, setLoadingDiagnosis] = useState(false);
+  const [loadingVerify, setLoadingVerify] = useState(false);
+  const [loadingTransfer, setLoadingTransfer] = useState(false);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  const promoteMastery = (
+    topicId: string,
+    nextTier: MasteryTier,
+    patch: Partial<TopicMasteryRecord> = {}
+  ) => {
+    if (!topicId || topicId === "custom") return;
+    setMasteryMap((prev) => {
+      const existing = prev[topicId];
+      const keepTier =
+        existing && TIER_RANK[existing.tier] > TIER_RANK[nextTier] ? existing.tier : nextTier;
+      const updated: Record<string, TopicMasteryRecord> = {
+        ...prev,
+        [topicId]: {
+          topicId,
+          tier: keepTier,
+          preScorePct: patch.preScorePct ?? existing?.preScorePct ?? 25,
+          postScorePct: patch.postScorePct ?? existing?.postScorePct,
+          masteryDeltaPct: patch.masteryDeltaPct ?? existing?.masteryDeltaPct,
+          hintsUsed: patch.hintsUsed ?? existing?.hintsUsed,
+          updatedAt: new Date().toISOString(),
+        },
+      };
+      try {
+        localStorage.setItem(MASTERY_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore storage quota errors
+      }
+      return updated;
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const copy = UI_COPY[language];
 
@@ -174,9 +223,13 @@ export function App() {
     setFixResult(null);
     setTransferIndex(undefined);
     setMasteryReport(null);
-    setFollowUpReply(null);
-    setFollowUpQuestion("");
+    setChatMessages([]);
+    setChatInput("");
     setErrorBanner(null);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    }
   };
 
   const handleLanguageChange = async (nextLang: TutorLanguage) => {
@@ -219,6 +272,8 @@ export function App() {
       setDiagnosis(res);
       if (useCustom) {
         setEditorCode(customCode);
+      } else {
+        promoteMastery(activeTopic.id, "attempted", { preScorePct: res.preScorePct });
       }
     } catch (err: any) {
       setErrorBanner(err.message);
@@ -229,20 +284,75 @@ export function App() {
 
   const handleVerifyFix = async () => {
     if (!activeTopic) return;
+    const useCustom = customMode && Boolean(customCode.trim());
     setLoadingVerify(true);
     setErrorBanner(null);
     try {
       const res = await tutorApi.verifyFix({
-        topicId: activeTopic.id,
+        topicId: useCustom ? "custom" : activeTopic.id,
         fixedCode: editorCode,
         language,
       });
       setFixResult(res);
+      if (res.passed && !useCustom) {
+        promoteMastery(activeTopic.id, "familiar");
+      }
     } catch (err: any) {
       setErrorBanner(err.message);
     } finally {
       setLoadingVerify(false);
     }
+  };
+
+  const handleSendChat = async (overrideMsg?: string) => {
+    if (!activeTopic) return;
+    const text = (overrideMsg ?? chatInput).trim();
+    if (!text || loadingChat) return;
+    const useCustom = customMode && Boolean(customCode.trim());
+
+    setChatMessages((prev) => [...prev, { role: "user", text }]);
+    if (!overrideMsg) setChatInput("");
+    setLoadingChat(true);
+    try {
+      const res = await tutorApi.socraticChat({
+        topicId: useCustom ? "custom" : activeTopic.id,
+        language,
+        message: text,
+        code: editorCode,
+        hintLevel: diagnosis?.hintLevel ?? hintLevel,
+        history: chatMessages.slice(-4).map((m) => ({ role: m.role, text: m.text })),
+      });
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          role: "tutor",
+          text: res.reply,
+          spoilerGuardrailPassed: res.spoilerGuardrailPassed,
+          provider: res.provider,
+        },
+      ]);
+    } catch (err: any) {
+      setErrorBanner(err.message || "Failed to get Socratic follow-up");
+    } finally {
+      setLoadingChat(false);
+    }
+  };
+
+  const toggleSpeakHint = (text: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = language === "hi" ? "hi-IN" : "en-IN";
+    utterance.rate = 0.98;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    setIsSpeaking(true);
+    window.speechSynthesis.speak(utterance);
   };
 
   const handleSubmitTransfer = async () => {
@@ -261,39 +371,17 @@ export function App() {
       });
       setMasteryReport(report);
       if (report.verdict === "VERIFIED MASTERY") {
-        setMasteredLabs((prev) => {
-          const next = { ...prev, [activeTopic.id]: Math.max(prev[activeTopic.id] || 0, report.masteryDeltaPct) };
-          try {
-            localStorage.setItem("guruproof-mastery", JSON.stringify(next));
-          } catch {}
-          return next;
+        promoteMastery(activeTopic.id, "mastered", {
+          preScorePct: report.preScorePct,
+          postScorePct: report.postScorePct,
+          masteryDeltaPct: report.masteryDeltaPct,
+          hintsUsed: report.hintsUsed,
         });
       }
     } catch (err: any) {
       setErrorBanner(err.message);
     } finally {
       setLoadingTransfer(false);
-    }
-  };
-
-  const handleAskFollowUp = async (e?: React.FormEvent, presetQuestion?: string) => {
-    if (e) e.preventDefault();
-    const q = (presetQuestion ?? followUpQuestion).trim();
-    if (!activeTopic || !q) return;
-    setFollowUpLoading(true);
-    try {
-      const res = await tutorApi.askTutor({
-        topicId: activeTopic.id,
-        question: q,
-        language,
-        currentCode: editorCode,
-      });
-      setFollowUpReply(res);
-      if (!presetQuestion) setFollowUpQuestion("");
-    } catch (err: any) {
-      setErrorBanner(err.message);
-    } finally {
-      setFollowUpLoading(false);
     }
   };
 
@@ -364,6 +452,18 @@ export function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setActiveTab("studio")}
+                className={`ease-unslop inline-flex h-8 items-center gap-2 rounded-[6px] px-3 transition-colors duration-150 ${
+                  activeTab === "studio"
+                    ? "bg-[#1a1e28] font-medium text-[#eef0f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    : "text-[#7a8296] hover:text-[#a3a9b8]"
+                }`}
+              >
+                <BookOpen className="h-4 w-4 text-[#a3a9b8]" strokeWidth={1.5} />
+                <span>Study studio</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => setActiveTab("evals")}
                 className={`ease-unslop inline-flex h-8 items-center gap-2 rounded-[6px] px-3 transition-colors duration-150 ${
                   activeTab === "evals"
@@ -423,26 +523,34 @@ export function App() {
 
         {activeTab === "evals" ? (
           <EvalSuiteView report={evalReport} loading={evalLoading} onRefresh={handleRefreshEvals} />
+        ) : activeTab === "studio" ? (
+          <StudyStudioView
+            topics={topics}
+            selectedTopicId={selectedTopicId}
+            language={language}
+          />
         ) : (
           <div className="space-y-6">
             {/* Lab selector bar */}
             <section className="rounded-[14px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)]">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <span className="text-[13px] font-medium text-[#a3a9b8]">
                     Diagnostic DSA curriculum
                   </span>
-                  <span className="rounded-[6px] border border-[#4cc38a]/30 bg-[#4cc38a]/10 px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#4cc38a]">
-                    {Object.keys(masteredLabs).length} / {topics.length || 4} mastered
+                  <span className="rounded-[4px] border border-[#eef0f5]/[0.08] bg-[#07080d] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#4cc38a]">
+                    {topics.filter((t) => masteryMap[t.id]?.tier === "mastered").length}/{topics.length} mastered
                   </span>
-                  {Object.keys(masteredLabs).length > 0 && (
+                  {Object.keys(masteryMap).length > 0 && (
                     <button
                       type="button"
                       onClick={() => {
-                        setMasteredLabs({});
+                        setMasteryMap({});
                         try {
-                          localStorage.removeItem("guruproof-mastery");
-                        } catch {}
+                          localStorage.removeItem(MASTERY_STORAGE_KEY);
+                        } catch {
+                          // ignore storage errors
+                        }
                       }}
                       className="text-[11px] font-mono text-[#8d96aa] underline hover:text-[#eef0f5]"
                     >
@@ -468,6 +576,15 @@ export function App() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {topics.map((topic) => {
                   const selected = topic.id === activeTopic?.id;
+                  const tier = masteryMap[topic.id]?.tier || "new";
+                  const tierStyle =
+                    tier === "mastered"
+                      ? "border-[#4cc38a]/40 bg-[#4cc38a]/10 text-[#4cc38a]"
+                      : tier === "familiar"
+                      ? "border-[#38bdf8]/40 bg-[#38bdf8]/10 text-[#38bdf8]"
+                      : tier === "attempted"
+                      ? "border-[#d99b43]/40 bg-[#d99b43]/10 text-[#d99b43]"
+                      : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#7a8296]";
                   return (
                     <button
                       key={topic.id}
@@ -483,13 +600,9 @@ export function App() {
                         <span className={selected ? "text-[#38bdf8]" : "text-[#8d96aa]"}>
                           {topic.category}
                         </span>
-                        {masteredLabs[topic.id] !== undefined ? (
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#4cc38a]">
-                            <Check className="h-3 w-3" strokeWidth={2} />+{masteredLabs[topic.id]}%
-                          </span>
-                        ) : (
-                          <span className="font-mono text-[#8d96aa]">{topic.difficulty}</span>
-                        )}
+                        <span className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[10px] capitalize ${tierStyle}`}>
+                          {tier}
+                        </span>
                       </div>
                       <div className="mt-2 text-[14px] font-medium leading-snug text-[#eef0f5]">
                         {topic.title}
@@ -627,54 +740,107 @@ export function App() {
                           {diagnosis.socraticHint}
                         </p>
 
-                        {diagnosis.hintLevel < 3 && (
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          {diagnosis.hintLevel < 3 && (
+                            <button
+                              type="button"
+                              onClick={() => handleDiagnose(diagnosis.hintLevel + 1)}
+                              disabled={loadingDiagnosis}
+                              className="ease-unslop inline-flex h-8 items-center gap-2 rounded-[6px] border border-[#eef0f5]/[0.1] bg-[#11141c] px-3 text-[12px] font-medium text-[#eef0f5] transition-colors duration-150 hover:border-[#38bdf8]/40 active:scale-[0.98]"
+                            >
+                              <span className="tabular-nums">
+                                {copy.nextHintBtn} ({diagnosis.hintLevel + 1}/3)
+                              </span>
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => handleDiagnose(diagnosis.hintLevel + 1)}
-                            disabled={loadingDiagnosis}
-                            className="ease-unslop mt-3 inline-flex h-8 items-center gap-2 rounded-[6px] border border-[#eef0f5]/[0.1] bg-[#11141c] px-3 text-[12px] font-medium text-[#eef0f5] transition-colors duration-150 hover:border-[#38bdf8]/40 active:scale-[0.98]"
+                            onClick={() => toggleSpeakHint(diagnosis.socraticHint)}
+                            className="ease-unslop inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#eef0f5]/[0.1] bg-[#11141c] px-3 text-[12px] font-medium text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5]"
                           >
-                            <span className="tabular-nums">
-                              {copy.nextHintBtn} ({diagnosis.hintLevel + 1}/3)
-                            </span>
+                            {isSpeaking ? (
+                              <Square className="h-3.5 w-3.5 text-[#e5484d]" />
+                            ) : (
+                              <Volume2 className="h-3.5 w-3.5 text-[#38bdf8]" />
+                            )}
+                            <span>{isSpeaking ? "Stop voice" : "Listen"}</span>
                           </button>
+                        </div>
+                      </div>
+
+                      {/* Interactive Socratic Follow-up Chat */}
+                      <div className="rounded-[10px] border border-[#eef0f5]/[0.08] bg-[#07080d] p-4">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#eef0f5]">
+                            <MessageSquare className="h-4 w-4 text-[#38bdf8]" strokeWidth={1.5} />
+                            <span>Ask Socratic tutor</span>
+                          </span>
+                          <span className="font-mono text-[11px] text-[#7a8296]">No-spoiler dialogue</span>
+                        </div>
+
+                        <div className="mb-2.5 flex flex-wrap gap-1.5">
+                          {[
+                            "Why does this fail on edge cases?",
+                            "Trace smallest input step by step",
+                            "Explain simpler",
+                          ].map((q) => (
+                            <button
+                              key={q}
+                              type="button"
+                              onClick={() => handleSendChat(q)}
+                              disabled={loadingChat}
+                              className="rounded-[6px] border border-[#eef0f5]/[0.08] bg-[#11141c] px-2.5 py-1 text-[11px] text-[#a3a9b8] hover:border-[#38bdf8]/40 hover:text-[#eef0f5]"
+                            >
+                              {q}
+                            </button>
+                          ))}
+                        </div>
+
+                        {chatMessages.length > 0 && (
+                          <div className="mb-3 max-h-48 space-y-2 overflow-y-auto pr-1">
+                            {chatMessages.map((msg, i) => (
+                              <div
+                                key={i}
+                                className={`rounded-[8px] px-3 py-2 text-[12px] leading-relaxed ${
+                                  msg.role === "user"
+                                    ? "ml-6 border border-[#38bdf8]/25 bg-[#1a1e28] text-[#eef0f5]"
+                                    : "mr-4 border border-[#eef0f5]/[0.06] bg-[#11141c] text-[#a3a9b8]"
+                                }`}
+                              >
+                                <div className="mb-0.5 flex items-center justify-between font-mono text-[10px] text-[#7a8296]">
+                                  <span>{msg.role === "user" ? "You" : "GuruProof"}</span>
+                                  {msg.role === "tutor" && msg.spoilerGuardrailPassed && (
+                                    <span className="text-[#4cc38a]">Guardrail OK</span>
+                                  )}
+                                </div>
+                                <div>{msg.text}</div>
+                              </div>
+                            ))}
+                          </div>
                         )}
 
-                        {/* Interactive Socratic Follow-up Q&A */}
-                        <form onSubmit={(e) => handleAskFollowUp(e)} className="mt-4 border-t border-[#eef0f5]/[0.08] pt-3">
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={followUpQuestion}
-                              onChange={(e) => setFollowUpQuestion(e.target.value)}
-                              placeholder={
-                                language === "hinglish"
-                                  ? "Guru se poochein (e.g. yeh pointer kahan ja raha hai?)"
-                                  : language === "hi"
-                                    ? "गुरु से पूछें (उदा. यह पॉइंटर कहाँ जा रहा है?)"
-                                    : "Ask Guru a follow-up question..."
-                              }
-                              className="h-8 flex-1 rounded-[6px] border border-[#eef0f5]/[0.1] bg-[#11141c] px-3 text-[12px] text-[#eef0f5] placeholder-[#8d96aa] focus:border-[#38bdf8]/50 focus:outline-none"
-                            />
-                            <button
-                              type="submit"
-                              disabled={followUpLoading || !followUpQuestion.trim()}
-                              className="ease-unslop inline-flex h-8 items-center rounded-[6px] border border-[#38bdf8]/40 bg-[#38bdf8]/15 px-3 text-[12px] font-medium text-[#38bdf8] transition-colors duration-150 hover:bg-[#38bdf8]/25 disabled:opacity-40"
-                            >
-                              {followUpLoading ? "..." : "Ask"}
-                            </button>
-                          </div>
-                          {followUpReply && (
-                            <div className="mt-2.5 rounded-[8px] border border-[#38bdf8]/25 bg-[#07080d] p-3">
-                              <div className="mb-1 flex items-center justify-between text-[11px] font-mono text-[#8d96aa]">
-                                <span className="text-[#4cc38a]">Anti-spoiler verified</span>
-                                <span>{followUpReply.provider}</span>
-                              </div>
-                              <p className="text-[13px] leading-relaxed text-[#eef0f5]">
-                                {followUpReply.answer}
-                              </p>
-                            </div>
-                          )}
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleSendChat();
+                          }}
+                          className="flex gap-2"
+                        >
+                          <input
+                            type="text"
+                            value={chatInput}
+                            onChange={(e) => setChatInput(e.target.value)}
+                            placeholder="Ask why a line fails or test your intuition..."
+                            className="flex-1 rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#11141c] px-3 py-2 text-[12px] text-[#eef0f5] placeholder-[#7a8296] focus:border-[#38bdf8]/50 focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={loadingChat || !chatInput.trim()}
+                            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#38bdf8] px-3 py-2 text-[12px] font-medium text-[#07080d] disabled:opacity-40"
+                          >
+                            <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            <span>Ask</span>
+                          </button>
                         </form>
                       </div>
 
@@ -970,14 +1136,24 @@ export function App() {
                             Hints {masteryReport.hintsUsed}/3 · Spoiler leak{" "}
                             {masteryReport.pedagogicalEval.spoilerLeakPct}%
                           </span>
-                          <button
-                            type="button"
-                            onClick={handleAdvanceLab}
-                            className="ease-unslop inline-flex items-center gap-1.5 font-medium text-[#38bdf8] transition-colors duration-150 hover:text-[#eef0f5]"
-                          >
-                            <span>{copy.nextLabBtn}</span>
-                            <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => window.print()}
+                              className="ease-unslop inline-flex items-center gap-1.5 font-medium text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5]"
+                            >
+                              <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              <span>Print proof</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleAdvanceLab}
+                              className="ease-unslop inline-flex items-center gap-1.5 font-medium text-[#38bdf8] transition-colors duration-150 hover:text-[#eef0f5]"
+                            >
+                              <span>{copy.nextLabBtn}</span>
+                              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     )}
