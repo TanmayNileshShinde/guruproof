@@ -350,7 +350,7 @@ export function App() {
             <h1 className="text-[16px] font-semibold tracking-[-0.01em] text-[#eef0f5]">
               GuruProof
             </h1>
-            <span className="hidden font-mono text-[12px] text-[#7a8296] sm:inline">
+            <span className="hidden font-mono text-[12px] text-[#8d96aa] sm:inline">
               Diagnostic coding tutor
             </span>
           </div>
@@ -364,7 +364,7 @@ export function App() {
                 className={`ease-unslop inline-flex h-8 items-center gap-2 rounded-[6px] px-3 transition-colors duration-150 ${
                   activeTab === "tutor"
                     ? "bg-[#1a1e28] font-medium text-[#eef0f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "text-[#7a8296] hover:text-[#a3a9b8]"
+                    : "text-[#8d96aa] hover:text-[#a3a9b8]"
                 }`}
               >
                 <Code2 className="h-4 w-4 text-[#a3a9b8]" strokeWidth={1.5} />
@@ -376,7 +376,7 @@ export function App() {
                 className={`ease-unslop inline-flex h-8 items-center gap-2 rounded-[6px] px-3 transition-colors duration-150 ${
                   activeTab === "evals"
                     ? "bg-[#1a1e28] font-medium text-[#eef0f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                    : "text-[#7a8296] hover:text-[#a3a9b8]"
+                    : "text-[#8d96aa] hover:text-[#a3a9b8]"
                 }`}
               >
                 <FlaskConical className="h-4 w-4 text-[#a3a9b8]" strokeWidth={1.5} />
@@ -394,7 +394,7 @@ export function App() {
                   className={`ease-unslop h-8 rounded-[6px] px-2.5 transition-colors duration-150 ${
                     language === lang.id
                       ? "bg-[#1a1e28] font-medium text-[#38bdf8] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                      : "text-[#7a8296] hover:text-[#a3a9b8]"
+                      : "text-[#8d96aa] hover:text-[#a3a9b8]"
                   }`}
                 >
                   {lang.label}
@@ -403,7 +403,7 @@ export function App() {
             </div>
 
             {/* Quiet grounding meta indicator */}
-            <div className="hidden items-center gap-2 font-mono text-[12px] text-[#7a8296] lg:flex">
+            <div className="hidden items-center gap-2 font-mono text-[12px] text-[#8d96aa] lg:flex">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   health?.status === "healthy" ? "bg-[#4cc38a]" : "bg-[#d99b43]"
@@ -434,17 +434,13 @@ export function App() {
         ) : (
           <div className="space-y-6">
             {/* Interactive 3D Tutor Hero & Lab selector bar */}
-            <section className="rounded-[14px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-5">
+            <section className="rounded-[14px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-5 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.6)]">
               <div className="mb-4 grid grid-cols-1 items-center gap-4 border-b border-[#eef0f5]/[0.06] pb-4 lg:grid-cols-12">
                 <div className="lg:col-span-9">
-                  <div className="flex flex-wrap items-center gap-2 text-[12px] font-mono text-[#38bdf8]">
-                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#38bdf8]" />
-                    <span>HOMINGO HACKATHON · TRACK C3 · REACT THREE FIBER 3D LAB</span>
-                  </div>
-                  <h2 className="mt-1 text-[20px] font-semibold tracking-[-0.01em] text-[#eef0f5]">
+                  <h2 className="text-[20px] font-semibold tracking-[-0.015em] text-[#eef0f5]">
                     {activeTopic?.title || "Interactive Socratic DSA Tutor"}
                   </h2>
-                  <p className="mt-1 text-[13px] text-[#a3a9b8]">
+                  <p className="mt-1.5 max-w-[68ch] text-[13px] leading-relaxed text-[#a3a9b8]">
                     {orbStatus === "verified"
                       ? "Mastery verified! Inspect the 3D execution trace or advance to the next lab."
                       : orbStatus === "error"
@@ -467,7 +463,7 @@ export function App() {
                             ? "border-[#4cc38a]/40 bg-[#4cc38a]/10 text-[#4cc38a]"
                             : s.active
                               ? "border-[#38bdf8]/40 bg-[#38bdf8]/10 text-[#38bdf8]"
-                              : "border-[#eef0f5]/[0.06] bg-[#07080d]/60 text-[#7a8296]"
+                              : "border-[#eef0f5]/[0.06] bg-[#07080d]/60 text-[#8d96aa]"
                         }`}
                       >
                         {s.done && <Check className="h-3 w-3" strokeWidth={2} />}
@@ -500,7 +496,7 @@ export function App() {
                       : "border-[#eef0f5]/[0.08] bg-[#1a1e28] text-[#a3a9b8] hover:text-[#eef0f5]"
                   }`}
                 >
-                  <Terminal className="h-4 w-4 text-[#7a8296]" strokeWidth={1.5} />
+                  <Terminal className="h-4 w-4 text-[#8d96aa]" strokeWidth={1.5} />
                   <span>{customMode ? "Custom snippet active" : "Custom code"}</span>
                 </button>
               </div>
@@ -520,7 +516,7 @@ export function App() {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-[12px]">
-                        <span className={selected ? "text-[#38bdf8]" : "text-[#7a8296]"}>
+                        <span className={selected ? "text-[#38bdf8]" : "text-[#8d96aa]"}>
                           {topic.category}
                         </span>
                         {masteredLabs[topic.id] !== undefined ? (
@@ -528,7 +524,7 @@ export function App() {
                             <Check className="h-3 w-3" strokeWidth={2} />+{masteredLabs[topic.id]}%
                           </span>
                         ) : (
-                          <span className="font-mono text-[#7a8296]">{topic.difficulty}</span>
+                          <span className="font-mono text-[#8d96aa]">{topic.difficulty}</span>
                         )}
                       </div>
                       <div className="mt-2 text-[14px] font-medium leading-snug text-[#eef0f5]">
@@ -549,7 +545,7 @@ export function App() {
                     value={customCode}
                     onChange={(e) => setCustomCode(e.target.value)}
                     placeholder="Paste code with a pointer, loop boundary, or recursion bug"
-                    className="w-full rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-3 font-mono text-[13px] leading-relaxed text-[#eef0f5] placeholder-[#7a8296] focus:border-[#38bdf8]/50 focus:outline-none"
+                    className="w-full rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#11141c] p-3 font-mono text-[13px] leading-relaxed text-[#eef0f5] placeholder-[#8d96aa] focus:border-[#38bdf8]/50 focus:outline-none"
                   />
                 </div>
               )}
@@ -564,7 +560,7 @@ export function App() {
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <h2 className="text-[16px] font-medium text-[#eef0f5]">{copy.step1Title}</h2>
-                        <p className="mt-1 text-[13px] text-[#7a8296]">{copy.step1Sub}</p>
+                        <p className="mt-1 text-[13px] text-[#8d96aa]">{copy.step1Sub}</p>
                       </div>
                       {diagnosis && (
                         <span className="shrink-0 rounded-[4px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] px-2 py-1 font-mono text-[12px] tabular-nums text-[#a3a9b8]">
@@ -595,7 +591,7 @@ export function App() {
                               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border font-mono text-[12px] tabular-nums ${
                                 chosen
                                   ? "border-[#38bdf8]/40 bg-[#38bdf8]/15 text-[#38bdf8]"
-                                  : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#7a8296]"
+                                  : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#8d96aa]"
                               }`}
                             >
                               {String.fromCharCode(65 + idx)}
@@ -634,17 +630,18 @@ export function App() {
                         </span>
                       </div>
 
-                      {/* Misconception Redline Callout */}
-                      <div className="rounded-[10px] border border-[#eef0f5]/[0.08] border-l-2 border-l-[#e5484d] bg-[#07080d] p-4">
+                      {/* Misconception Callout (full tinted border, no side stripe) */}
+                      <div className="rounded-[10px] border border-[#e5484d]/30 bg-[#e5484d]/[0.06] p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
-                          <span className="font-medium text-[#eef0f5]">
-                            {diagnosis.misconceptionDetected}
+                          <span className="inline-flex items-center gap-2 font-medium text-[#eef0f5]">
+                            <span className="h-2 w-2 rounded-full bg-[#e5484d]" />
+                            <span>{diagnosis.misconceptionDetected}</span>
                           </span>
-                          <span className="rounded-[4px] border border-[#e5484d]/30 bg-[#e5484d]/[0.08] px-2 py-0.5 font-mono text-[12px] tabular-nums text-[#e5484d]">
+                          <span className="rounded-[4px] border border-[#e5484d]/30 bg-[#e5484d]/10 px-2 py-0.5 font-mono text-[12px] tabular-nums text-[#fca5a5]">
                             Line {diagnosis.brokenLine}
                           </span>
                         </div>
-                        <p className="mt-2 text-[13px] leading-relaxed text-[#a3a9b8]">
+                        <p className="mt-2 max-w-[68ch] text-[13px] leading-relaxed text-[#d4a5a8]">
                           {diagnosis.diagnosisSummary}
                         </p>
                       </div>
@@ -653,12 +650,12 @@ export function App() {
                       <div className="rounded-[10px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] p-4">
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#eef0f5]">
-                            <Lightbulb className="h-4 w-4 text-[#7a8296]" strokeWidth={1.5} />
+                            <Lightbulb className="h-4 w-4 text-[#8d96aa]" strokeWidth={1.5} />
                             <span className="tabular-nums">
                               Socratic hint {diagnosis.hintLevel} of 3
                             </span>
                           </span>
-                          <span className="font-mono text-[12px] text-[#7a8296]">
+                          <span className="font-mono text-[12px] text-[#8d96aa]">
                             {diagnosis.llmProviderUsed}
                           </span>
                         </div>
@@ -693,7 +690,7 @@ export function App() {
                                     ? "गुरु से पूछें (उदा. यह पॉइंटर कहाँ जा रहा है?)"
                                     : "Ask Guru a follow-up question..."
                               }
-                              className="h-8 flex-1 rounded-[6px] border border-[#eef0f5]/[0.1] bg-[#11141c] px-3 text-[12px] text-[#eef0f5] placeholder-[#7a8296] focus:border-[#38bdf8]/50 focus:outline-none"
+                              className="h-8 flex-1 rounded-[6px] border border-[#eef0f5]/[0.1] bg-[#11141c] px-3 text-[12px] text-[#eef0f5] placeholder-[#8d96aa] focus:border-[#38bdf8]/50 focus:outline-none"
                             />
                             <button
                               type="submit"
@@ -705,7 +702,7 @@ export function App() {
                           </div>
                           {followUpReply && (
                             <div className="mt-2.5 rounded-[8px] border border-[#38bdf8]/25 bg-[#07080d] p-3">
-                              <div className="mb-1 flex items-center justify-between text-[11px] font-mono text-[#7a8296]">
+                              <div className="mb-1 flex items-center justify-between text-[11px] font-mono text-[#8d96aa]">
                                 <span className="text-[#4cc38a]">Anti-spoiler verified</span>
                                 <span>{followUpReply.provider}</span>
                               </div>
@@ -731,7 +728,7 @@ export function App() {
                           <span className="text-[13px] font-medium text-[#a3a9b8]">
                             Grounded references
                           </span>
-                          <span className="font-mono text-[12px] text-[#7a8296]">
+                          <span className="font-mono text-[12px] text-[#8d96aa]">
                             Olostep search
                           </span>
                         </div>
@@ -747,11 +744,11 @@ export function App() {
                               <div className="flex items-center justify-between gap-2 text-[13px] font-medium text-[#eef0f5] group-hover:text-[#38bdf8]">
                                 <span className="truncate">{c.title}</span>
                                 <ArrowUpRight
-                                  className="h-4 w-4 shrink-0 text-[#7a8296] group-hover:text-[#38bdf8]"
+                                  className="h-4 w-4 shrink-0 text-[#8d96aa] group-hover:text-[#38bdf8]"
                                   strokeWidth={1.5}
                                 />
                               </div>
-                              <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#7a8296]">
+                              <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#8d96aa]">
                                 {c.snippet}
                               </p>
                             </a>
@@ -769,7 +766,7 @@ export function App() {
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h2 className="text-[16px] font-medium text-[#eef0f5]">{copy.step3Title}</h2>
-                        <p className="mt-1 text-[13px] text-[#7a8296]">
+                        <p className="mt-1 text-[13px] text-[#8d96aa]">
                           Check invariant near{" "}
                           <span className="rounded-[4px] border border-[#e5484d]/30 bg-[#e5484d]/[0.08] px-1.5 py-0.5 font-mono text-[12px] tabular-nums text-[#e5484d]">
                             Line {highlightedLine}
@@ -784,14 +781,14 @@ export function App() {
                         }}
                         className="ease-unslop inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#eef0f5]/[0.08] bg-[#1a1e28] px-3 text-[12px] font-medium text-[#a3a9b8] transition-colors duration-150 hover:text-[#eef0f5] active:scale-[0.98]"
                       >
-                        <RotateCcw className="h-4 w-4 text-[#7a8296]" strokeWidth={1.5} />
+                        <RotateCcw className="h-4 w-4 text-[#8d96aa]" strokeWidth={1.5} />
                         <span>{copy.resetCodeBtn}</span>
                       </button>
                     </div>
 
                     {/* Code editor with signature redline gutter */}
                     <div className="overflow-hidden rounded-[10px] border border-[#eef0f5]/[0.08] bg-[#07080d]">
-                      <div className="flex items-center justify-between gap-3 border-b border-[#eef0f5]/[0.08] bg-[#11141c] px-4 py-2 font-mono text-[12px] text-[#7a8296]">
+                      <div className="flex items-center justify-between gap-3 border-b border-[#eef0f5]/[0.08] bg-[#11141c] px-4 py-2 font-mono text-[12px] text-[#8d96aa]">
                         <span className="text-[#a3a9b8]">Solution.java</span>
                         <span className="truncate">{activeTopic.expectedConcept}</span>
                       </div>
@@ -810,7 +807,7 @@ export function App() {
                                 className={
                                   isFault
                                     ? "font-medium text-[#e5484d]"
-                                    : "text-[#7a8296]/70"
+                                    : "text-[#8d96aa]/70"
                                 }
                               >
                                 {lineNum}
@@ -876,7 +873,7 @@ export function App() {
                                 )}
                                 <span className="font-medium text-[#eef0f5]">{tc.name}</span>
                               </div>
-                              <div className="font-mono tabular-nums text-[#7a8296]">
+                              <div className="font-mono tabular-nums text-[#8d96aa]">
                                 Expected <span className="text-[#a3a9b8]">{tc.expected}</span> ·
                                 Actual{" "}
                                 <span
@@ -897,7 +894,7 @@ export function App() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <h2 className="text-[16px] font-medium text-[#eef0f5]">{copy.step4Title}</h2>
-                        <p className="mt-1 text-[13px] text-[#7a8296]">{copy.step4Sub}</p>
+                        <p className="mt-1 text-[13px] text-[#8d96aa]">{copy.step4Sub}</p>
                       </div>
                       {fixResult?.readyForTransferTest && (
                         <span className="font-mono text-[12px] text-[#4cc38a]">
@@ -928,7 +925,7 @@ export function App() {
                               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border font-mono text-[12px] tabular-nums ${
                                 selected
                                   ? "border-[#38bdf8]/40 bg-[#38bdf8]/15 text-[#38bdf8]"
-                                  : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#7a8296]"
+                                  : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#8d96aa]"
                               }`}
                             >
                               {String.fromCharCode(65 + idx)}
@@ -967,7 +964,7 @@ export function App() {
                                 : "Needs practice"}
                             </span>
                           </div>
-                          <span className="font-mono text-[12px] text-[#7a8296]">
+                          <span className="font-mono text-[12px] text-[#8d96aa]">
                             {masteryReport.pedagogicalEval.languageFidelity}
                           </span>
                         </div>
@@ -975,24 +972,24 @@ export function App() {
                         {/* Asymmetric hero delta paired with 3D Mastery Crystal & Pre/Post comparison */}
                         <div className="mt-4 grid grid-cols-1 items-center gap-4 border-y border-[#eef0f5]/[0.08] py-4 sm:grid-cols-12">
                           <div className="sm:col-span-4">
-                            <div className="text-[12px] text-[#7a8296]">Mastery gain</div>
+                            <div className="text-[12px] text-[#8d96aa]">Mastery gain</div>
                             <div className="mt-1 font-mono text-[32px] font-medium leading-none tracking-[-0.02em] tabular-nums text-[#4cc38a]">
                               +{masteryReport.masteryDeltaPct}%
                             </div>
-                            <div className="mt-1.5 font-mono text-[12px] tabular-nums text-[#7a8296]">
+                            <div className="mt-1.5 font-mono text-[12px] tabular-nums text-[#8d96aa]">
                               vs pre-test baseline
                             </div>
                           </div>
 
                           <div className="grid grid-cols-2 gap-3 sm:col-span-5">
                             <div className="rounded-[8px] border border-[#eef0f5]/[0.06] bg-[#11141c] p-3">
-                              <div className="text-[12px] text-[#7a8296]">Pre-test</div>
+                              <div className="text-[12px] text-[#8d96aa]">Pre-test</div>
                               <div className="mt-1 font-mono text-[20px] font-medium leading-none tabular-nums text-[#a3a9b8]">
                                 {masteryReport.preScorePct}%
                               </div>
                             </div>
                             <div className="rounded-[8px] border border-[#eef0f5]/[0.06] bg-[#11141c] p-3">
-                              <div className="text-[12px] text-[#7a8296]">Post-test</div>
+                              <div className="text-[12px] text-[#8d96aa]">Post-test</div>
                               <div className="mt-1 font-mono text-[20px] font-medium leading-none tabular-nums text-[#eef0f5]">
                                 {masteryReport.postScorePct}%
                               </div>
@@ -1011,7 +1008,7 @@ export function App() {
                           {masteryReport.transferExplanation}
                         </p>
 
-                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#7a8296]">
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#8d96aa]">
                           <span className="font-mono tabular-nums">
                             Hints {masteryReport.hintsUsed}/3 · Spoiler leak{" "}
                             {masteryReport.pedagogicalEval.spoilerLeakPct}%

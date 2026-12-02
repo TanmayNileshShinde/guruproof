@@ -7,6 +7,31 @@
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     background-color: #0b0d14;
     color: #eef0f5;
+    color-scheme: dark;
+  }
+
+  body {
+    caret-color: #38bdf8;
+  }
+
+  ::selection {
+    background-color: rgba(56, 189, 248, 0.28);
+    color: #ffffff;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+
+  :focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
   }
 
   code,
@@ -30,10 +55,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #222736;
+  background: #252b3d;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #2f364a;
+  background: #353e56;
 }

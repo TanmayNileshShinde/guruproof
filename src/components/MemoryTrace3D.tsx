@@ -29,7 +29,7 @@ class WebGLErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-full items-center justify-center text-[12px] font-mono text-[#7a8296]">
+        <div className="flex h-full items-center justify-center text-[12px] font-mono text-[#8d96aa]">
           3D WebGL preview unavailable in this browser context
         </div>
       );
@@ -442,7 +442,7 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
 
   return (
     <div className="relative mb-3 h-[230px] w-full overflow-hidden rounded-[8px] border border-[#eef0f5]/[0.08] bg-[#06080f]">
-      <div className="pointer-events-none absolute left-2.5 top-2 z-10 flex items-center gap-2 rounded bg-[#07080d]/80 px-2 py-0.5 font-mono text-[11px] text-[#7a8296] backdrop-blur">
+      <div className="pointer-events-none absolute left-2.5 top-2 z-10 flex items-center gap-2 rounded bg-[#07080d]/80 px-2 py-0.5 font-mono text-[11px] text-[#8d96aa] backdrop-blur">
         <span
           className={`h-1.5 w-1.5 rounded-full ${
             isError ? "bg-[#e5484d]" : isFixedMode ? "bg-[#4cc38a]" : "bg-[#38bdf8]"
@@ -457,7 +457,7 @@ export const MemoryTrace3D: React.FC<MemoryTrace3DProps> = ({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-2 right-2.5 z-10 font-mono text-[10px] text-[#7a8296]/80">
+      <div className="pointer-events-none absolute bottom-2 right-2.5 z-10 font-mono text-[10px] text-[#8d96aa]/80">
         Click node · Drag to orbit · Scroll to zoom
       </div>
 

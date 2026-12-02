@@ -54,7 +54,7 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
             className={`ease-unslop rounded-[6px] px-2.5 py-1 transition-colors duration-150 ${
               viewMode === "buggy"
                 ? "bg-[#1a1e28] font-medium text-[#eef0f5] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-                : "text-[#7a8296] hover:text-[#a3a9b8]"
+                : "text-[#8d96aa] hover:text-[#a3a9b8]"
             }`}
           >
             Buggy state
@@ -73,8 +73,8 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
               viewMode === "fixed"
                 ? "bg-[#1a1e28] font-medium text-[#4cc38a] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                 : showFixedTrace
-                  ? "text-[#7a8296] hover:text-[#a3a9b8]"
-                  : "cursor-not-allowed text-[#7a8296]/40"
+                  ? "text-[#8d96aa] hover:text-[#a3a9b8]"
+                  : "cursor-not-allowed text-[#8d96aa]/40"
             }`}
           >
             Verified state
@@ -106,7 +106,7 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
                   ? step.isError
                     ? "border-[#e5484d]/50 bg-[#e5484d]/[0.1] text-[#eef0f5]"
                     : "border-[#38bdf8]/50 bg-[#1a1e28] text-[#eef0f5]"
-                  : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#7a8296] hover:text-[#a3a9b8]"
+                  : "border-[#eef0f5]/[0.08] bg-[#11141c] text-[#8d96aa] hover:text-[#a3a9b8]"
               }`}
             >
               <span>Step {step.step}</span>
@@ -134,7 +134,7 @@ export const TraceStepper: React.FC<TraceStepperProps> = ({
               {current.label}
             </span>
           </div>
-          <span className="font-mono text-[12px] tabular-nums text-[#7a8296]">
+          <span className="font-mono text-[12px] tabular-nums text-[#8d96aa]">
             {activeIndex + 1} / {steps.length}
           </span>
         </div>
