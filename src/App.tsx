@@ -7,12 +7,14 @@ import {
   BookOpen,
   Check,
   Code2,
+  FileText,
   FlaskConical,
   Home,
   Lightbulb,
   Menu,
   MessageSquare,
   Play,
+  Plus,
   Printer,
   RotateCcw,
   Send,
@@ -20,6 +22,7 @@ import {
   Sparkles,
   Square,
   Terminal,
+  Upload,
   Volume2,
   X,
 } from "lucide-react";
@@ -27,6 +30,7 @@ import { tutorApi } from "./api";
 import { EvalSuiteView } from "./components/EvalSuiteView";
 import { StudyStudioView } from "./components/StudyStudioView";
 import { TraceStepper } from "./components/TraceStepper";
+import { extractSyllabusTextFromFile } from "./utils/extractFileText";
 import {
   DiagnosticResponse,
   DiagnosticTopic,
@@ -36,6 +40,7 @@ import {
   MasteryTier,
   PedagogicalEvalReport,
   SocraticChatMessage,
+  SubjectWorkspace,
   TopicMasteryRecord,
   TutorLanguage,
 } from "./types";
@@ -44,6 +49,7 @@ type PageRoute = "home" | "lab" | "custom" | "studio" | "evals";
 type LabStage = 1 | 2 | 3 | 4;
 
 const MASTERY_STORAGE_KEY = "guruproof_mastery_v1";
+const SUBJECTS_STORAGE_KEY = "guruproof_subjects_v1";
 const TIER_RANK: Record<MasteryTier, number> = { new: 0, attempted: 1, familiar: 2, mastered: 3 };
 
 const LANGUAGES: Array<{ id: TutorLanguage; label: string }> = [
@@ -107,10 +113,26 @@ export function App() {
 
   const [language, setLanguage] = useState<TutorLanguage>("en");
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [topics, setTopics] = useState<DiagnosticTopic[]>([]);
+  const [customSubjects, setCustomSubjects] = useState<SubjectWorkspace[]>(() => {
+    try {
+      const raw = localStorage.getItem(SUBJECTS_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [defaultTopics, setDefaultTopics] = useState<DiagnosticTopic[]>([]);
+  const [activeSubjectId, setActiveSubjectId] = useState<string>("default-dsa");
   const [selectedTopicId, setSelectedTopicId] = useState<string>(initialRoute.topicId || "");
   const [evalReport, setEvalReport] = useState<PedagogicalEvalReport | null>(null);
   const [evalLoading, setEvalLoading] = useState(false);
+
+  const [showAddSubjectModal, setShowAddSubjectModal] = useState(false);
+  const [newSubjectName, setNewSubjectName] = useState("");
+  const [newSyllabusText, setNewSyllabusText] = useState("");
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [extractingFile, setExtractingFile] = useState(false);
+  const [generatingCurriculum, setGeneratingCurriculum] = useState(false);
 
   const [preAnswerIndex, setPreAnswerIndex] = useState<number | undefined>(undefined);
   const [hintLevel, setHintLevel] = useState<number>(1);
@@ -147,9 +169,31 @@ export function App() {
 
   const copy = UI_COPY[language];
 
+  const subjects = useMemo<SubjectWorkspace[]>(
+    () => [
+      {
+        id: "default-dsa",
+        name: "DSA & Algorithms",
+        isDefault: true,
+        topics: defaultTopics,
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
+      ...customSubjects,
+    ],
+    [defaultTopics, customSubjects]
+  );
+
+  const activeSubject = useMemo(
+    () => subjects.find((s) => s.id === activeSubjectId) || subjects[0],
+    [subjects, activeSubjectId]
+  );
+
+  const topics = useMemo(() => activeSubject?.topics || [], [activeSubject]);
+  const allTopics = useMemo(() => subjects.flatMap((s) => s.topics), [subjects]);
+
   const activeTopic = useMemo(
-    () => topics.find((t) => t.id === selectedTopicId) || topics[0] || null,
-    [topics, selectedTopicId]
+    () => allTopics.find((t) => t.id === selectedTopicId) || topics[0] || allTopics[0] || null,
+    [allTopics, topics, selectedTopicId]
   );
 
   const activeCode = page === "custom" ? customCode : editorCode;
@@ -193,10 +237,11 @@ export function App() {
       .then(([h, topicList, evals]) => {
         if (!mounted) return;
         setHealth(h);
-        setTopics(topicList);
+        setDefaultTopics(topicList);
         if (topicList.length > 0) {
+          const allInitial = [...topicList, ...customSubjects.flatMap((s) => s.topics)];
           const picked =
-            (initialRoute.topicId && topicList.find((t) => t.id === initialRoute.topicId)) ||
+            (initialRoute.topicId && allInitial.find((t) => t.id === initialRoute.topicId)) ||
             topicList[0];
           setSelectedTopicId(picked.id);
           setEditorCode(picked.buggyCode);
@@ -271,6 +316,82 @@ export function App() {
     navigate("custom");
   };
 
+  const handleFileUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setExtractingFile(true);
+    setErrorBanner(null);
+    try {
+      const text = await extractSyllabusTextFromFile(file);
+      setNewSyllabusText(text);
+      setUploadedFileName(file.name);
+      if (!newSubjectName.trim()) {
+        setNewSubjectName(file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
+      }
+    } catch (err: any) {
+      setErrorBanner(err.message || "Failed to read uploaded file");
+    } finally {
+      setExtractingFile(false);
+    }
+  };
+
+  const handleGenerateCurriculum = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newSyllabusText.trim().length < 20) {
+      setErrorBanner("Please upload a syllabus file or paste at least 20 characters of syllabus topics.");
+      return;
+    }
+    setGeneratingCurriculum(true);
+    setErrorBanner(null);
+    try {
+      const generated = await tutorApi.generateCurriculum({
+        subjectName: newSubjectName.trim() || undefined,
+        syllabusText: newSyllabusText,
+        language,
+      });
+      const newSub: SubjectWorkspace = {
+        id: `sub-${Date.now().toString(36)}`,
+        name: generated.subjectName,
+        provider: generated.provider,
+        syllabusPreview: newSyllabusText.slice(0, 140),
+        topics: generated.topics,
+        createdAt: new Date().toISOString(),
+      };
+      const updated = [...customSubjects, newSub];
+      setCustomSubjects(updated);
+      try {
+        localStorage.setItem(SUBJECTS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // ignore storage quota errors
+      }
+      setActiveSubjectId(newSub.id);
+      if (newSub.topics[0]) {
+        setSelectedTopicId(newSub.topics[0].id);
+        setEditorCode(newSub.topics[0].buggyCode);
+      }
+      setShowAddSubjectModal(false);
+      setNewSubjectName("");
+      setNewSyllabusText("");
+      setUploadedFileName(null);
+    } catch (err: any) {
+      setErrorBanner(err.message || "Failed to generate curriculum from syllabus");
+    } finally {
+      setGeneratingCurriculum(false);
+    }
+  };
+
+  const handleDeleteSubject = (subId: string) => {
+    const updated = customSubjects.filter((s) => s.id !== subId);
+    setCustomSubjects(updated);
+    try {
+      localStorage.setItem(SUBJECTS_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore
+    }
+    if (activeSubjectId === subId) {
+      setActiveSubjectId("default-dsa");
+    }
+  };
+
   const handleLanguageChange = async (nextLang: TutorLanguage) => {
     setLanguage(nextLang);
     if (diagnosis && (page === "lab" || page === "custom")) {
@@ -282,6 +403,7 @@ export function App() {
           preAnswerIndex,
           hintLevel,
           customCode: page === "custom" ? customCode : undefined,
+          topicPayload: page === "custom" ? undefined : activeTopic || undefined,
         });
         setDiagnosis(refreshed);
       } catch (err: any) {
@@ -306,6 +428,7 @@ export function App() {
         preAnswerIndex,
         hintLevel: nextHint,
         customCode: isCustom ? customCode : undefined,
+        topicPayload: isCustom ? undefined : activeTopic || undefined,
       });
       setDiagnosis(res);
       if (!isCustom && activeTopic) {
@@ -331,6 +454,7 @@ export function App() {
         topicId: isCustom ? "custom" : activeTopic!.id,
         fixedCode: isCustom ? customCode : editorCode,
         language,
+        topicPayload: isCustom ? undefined : activeTopic || undefined,
       });
       setFixResult(res);
       if (res.passed && !isCustom && activeTopic) {
@@ -360,6 +484,7 @@ export function App() {
         code: isCustom ? customCode : editorCode,
         hintLevel: diagnosis?.hintLevel ?? hintLevel,
         history: chatMessages.slice(-4).map((m) => ({ role: m.role, text: m.text })),
+        topicPayload: isCustom ? undefined : activeTopic || undefined,
       });
       setChatMessages((prev) => [
         ...prev,
@@ -407,6 +532,7 @@ export function App() {
         hintsUsed: diagnosis?.hintLevel ?? hintLevel,
         selectedIndex: transferIndex,
         language,
+        topicPayload: activeTopic,
       });
       setMasteryReport(report);
       if (report.verdict === "VERIFIED MASTERY") {
@@ -640,16 +766,14 @@ export function App() {
                   </div>
 
                   <div className="flex flex-wrap gap-3">
-                    {activeTopic && (
-                      <button
-                        type="button"
-                        onClick={() => openLab(activeTopic)}
-                        className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-                      >
-                        <Play className="h-4 w-4" />
-                        <span>Resume Lab</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowAddSubjectModal(true)}
+                      className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Add Subject (PDF / Syllabus)</span>
+                    </button>
                     <button
                       type="button"
                       onClick={openCustomPage}
@@ -662,13 +786,53 @@ export function App() {
                 </div>
               </section>
 
+              {/* Multi-Subject Tab Switcher */}
               <section className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-900">Diagnostic DSA Labs</h2>
-                    <p className="text-xs text-slate-500">
-                      Pick a lab below to open its guided 4-step workspace
-                    </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {subjects.map((sub) => {
+                      const isActive = sub.id === activeSubject?.id;
+                      const subMastered = sub.topics.filter((t) => masteryMap[t.id]?.tier === "mastered").length;
+                      return (
+                        <div
+                          key={sub.id}
+                          className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                            isActive
+                              ? "border-blue-600 bg-blue-50 text-blue-700"
+                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setActiveSubjectId(sub.id)}
+                            className="flex items-center gap-2"
+                          >
+                            <span>{sub.name}</span>
+                            <span className="rounded-full bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
+                              {subMastered}/{sub.topics.length}
+                            </span>
+                          </button>
+                          {!sub.isDefault && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSubject(sub.id)}
+                              title="Remove subject"
+                              className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setShowAddSubjectModal(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-blue-400 hover:text-blue-600"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Subject</span>
+                    </button>
                   </div>
                   {Object.keys(masteryMap).length > 0 && (
                     <button
@@ -687,6 +851,100 @@ export function App() {
                     </button>
                   )}
                 </div>
+
+                {showAddSubjectModal && (
+                  <form
+                    onSubmit={handleGenerateCurriculum}
+                    className="space-y-4 rounded-2xl border border-blue-200 bg-white p-6 shadow-md"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-base font-bold text-slate-900">
+                          Upload Syllabus &amp; Generate AI Curriculum
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          Upload any PDF, TXT, MD, CSV, or JSON syllabus (or paste topics) to create a new subject tab.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddSubjectModal(false)}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          Subject Name
+                        </label>
+                        <input
+                          type="text"
+                          value={newSubjectName}
+                          onChange={(e) => setNewSubjectName(e.target.value)}
+                          placeholder="e.g., Operating Systems, DBMS, Python..."
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                          Upload Syllabus File (PDF / Text / Any)
+                        </label>
+                        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-blue-300 bg-blue-50/50 px-3.5 py-2.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                          <span className="flex items-center gap-2 truncate">
+                            <Upload className="h-4 w-4 shrink-0" />
+                            <span className="truncate">
+                              {extractingFile
+                                ? "Reading file..."
+                                : uploadedFileName || "Choose .pdf, .txt, .md, .csv..."}
+                            </span>
+                          </span>
+                          <FileText className="h-4 w-4 shrink-0 opacity-70" />
+                          <input
+                            type="file"
+                            accept=".pdf,.txt,.md,.csv,.json,.html,.xml,text/*,application/pdf"
+                            onChange={(e) => handleFileUpload(e.target.files?.[0])}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                        Syllabus Content / Units Preview
+                      </label>
+                      <textarea
+                        rows={4}
+                        value={newSyllabusText}
+                        onChange={(e) => setNewSyllabusText(e.target.value)}
+                        placeholder="Paste your syllabus units/topics here, or upload a PDF/file above..."
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddSubjectModal(false)}
+                        className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={generatingCurriculum || extractingFile || newSyllabusText.trim().length < 20}
+                        className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-40"
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        <span>{generatingCurriculum ? "Generating Curriculum..." : "Generate Subject Curriculum"}</span>
+                      </button>
+                    </div>
+                  </form>
+                )}
 
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   {topics.map((topic) => {

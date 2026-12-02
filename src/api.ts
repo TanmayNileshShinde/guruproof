@@ -41,6 +41,7 @@ export const tutorApi = {
     preAnswerIndex?: number;
     hintLevel?: number;
     customCode?: string;
+    topicPayload?: DiagnosticTopic;
   }): Promise<DiagnosticResponse> => {
     const res = await requestJson<{ success: boolean; data: DiagnosticResponse }>("/api/diagnose", {
       method: "POST",
@@ -53,6 +54,7 @@ export const tutorApi = {
     topicId: string;
     fixedCode: string;
     language: TutorLanguage;
+    topicPayload?: DiagnosticTopic;
   }): Promise<FixVerificationResult> => {
     const res = await requestJson<{ success: boolean; data: FixVerificationResult }>("/api/verify-fix", {
       method: "POST",
@@ -67,6 +69,7 @@ export const tutorApi = {
     hintsUsed: number;
     selectedIndex: number;
     language: TutorLanguage;
+    topicPayload?: DiagnosticTopic;
   }): Promise<MasteryProofReport> => {
     const res = await requestJson<{ success: boolean; data: MasteryProofReport }>("/api/transfer-check", {
       method: "POST",
@@ -103,6 +106,7 @@ export const tutorApi = {
     code?: string;
     hintLevel?: number;
     history?: Array<{ role: "user" | "tutor"; text: string }>;
+    topicPayload?: DiagnosticTopic;
   }): Promise<{ reply: string; spoilerGuardrailPassed: boolean; provider: string }> => {
     const res = await requestJson<{
       success: boolean;
@@ -118,8 +122,24 @@ export const tutorApi = {
     topicId?: string;
     notes?: string;
     language: TutorLanguage;
+    topicPayload?: DiagnosticTopic;
   }): Promise<StudyPackResponse> => {
     const res = await requestJson<{ success: boolean; data: StudyPackResponse }>("/api/study-pack", {
+      method: "POST",
+      body: JSON.stringify(params),
+    });
+    return res.data;
+  },
+
+  generateCurriculum: async (params: {
+    subjectName?: string;
+    syllabusText: string;
+    language: TutorLanguage;
+  }): Promise<{ subjectName: string; topics: DiagnosticTopic[]; provider: string }> => {
+    const res = await requestJson<{
+      success: boolean;
+      data: { subjectName: string; topics: DiagnosticTopic[]; provider: string };
+    }>("/api/generate-curriculum", {
       method: "POST",
       body: JSON.stringify(params),
     });

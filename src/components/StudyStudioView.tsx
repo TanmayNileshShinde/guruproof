@@ -38,10 +38,12 @@ export const StudyStudioView: React.FC<StudyStudioViewProps> = ({
     setCheckedQuiz(false);
     try {
       const targetTopic = overrideTopicId || topicId || topics[0]?.id;
+      const topicObj = topics.find((t) => t.id === targetTopic);
       const data = await tutorApi.generateStudyPack({
         topicId: sourceMode === "topic" ? targetTopic : undefined,
         notes: sourceMode === "notes" ? notes : undefined,
         language,
+        topicPayload: sourceMode === "topic" ? topicObj : undefined,
       });
       setPack(data);
     } catch (err: any) {

@@ -22,10 +22,17 @@ export interface DiagnosticTopic {
   buggyCode: string;
   bugLine: number;
   expectedConcept: string;
+  docSearchQuery?: string;
   preQuiz: {
     question: Record<TutorLanguage, string>;
     options: Record<TutorLanguage, string[]>;
     correctIndex: number;
+  };
+  misconception?: {
+    id: string;
+    name: Record<TutorLanguage, string>;
+    diagnosis: Record<TutorLanguage, string>;
+    hints: Record<TutorLanguage, [string, string, string]>;
   };
   visualTraceBuggy: VisualTraceStep[];
   visualTraceFixed: VisualTraceStep[];
@@ -35,6 +42,16 @@ export interface DiagnosticTopic {
     correctIndex: number;
     explanation: Record<TutorLanguage, string>;
   };
+}
+
+export interface SubjectWorkspace {
+  id: string;
+  name: string;
+  isDefault?: boolean;
+  provider?: string;
+  syllabusPreview?: string;
+  topics: DiagnosticTopic[];
+  createdAt: string;
 }
 
 export interface DiagnosticResponse {
