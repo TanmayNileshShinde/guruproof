@@ -705,6 +705,7 @@ function App() {
                   <button
                     key={item.id}
                     type="button"
+                    aria-current={active ? "page" : undefined}
                     onClick={() => {
                       if (item.id === "lab") {
                         navigate("lab", activeTopic?.id || topics[0]?.id);
@@ -884,8 +885,9 @@ function App() {
                             <button
                               type="button"
                               onClick={() => handleDeleteSubject(sub.id)}
-                              title="Remove subject"
-                              className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                              title={`Remove ${sub.name}`}
+                              aria-label={`Remove ${sub.name}`}
+                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                             >
                               <X className="h-3.5 w-3.5" />
                             </button>
@@ -1912,6 +1914,7 @@ function App() {
               <button
                 key={item.id}
                 type="button"
+                aria-current={active ? "page" : undefined}
                 onClick={() => {
                   if (item.id === "lab") {
                     navigate("lab", activeTopic?.id || topics[0]?.id);
@@ -1921,7 +1924,7 @@ function App() {
                     navigate(item.id);
                   }
                 }}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition ${
+                className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-medium transition-colors ${
                   active ? "text-blue-600" : "text-slate-500 hover:text-slate-900"
                 }`}
               >
