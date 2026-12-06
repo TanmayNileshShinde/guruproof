@@ -820,15 +820,14 @@ function App() {
               <section className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-6">
                   <div className="max-w-2xl space-y-2">
-                    <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      Multilingual Diagnostic AI Tutor · Track C3
+                    <div className="text-xs font-medium text-slate-500">
+                      Diagnostic coding tutor · English, Hinglish &amp; हिन्दी
                     </div>
-                    <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                      Find where you&apos;re stuck. Fix the invariant. Prove mastery.
+                    <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+                      Pinpoint broken invariants. Verify real mastery.
                     </h1>
                     <p className="text-sm leading-relaxed text-slate-600">
-                      Each lab walks you through 4 focused stages—Pre-Test, Socratic Diagnosis with 3D Memory Trace, Code Repair, and a Blind Transfer Check—in English, Hinglish, or हिन्दी.
+                      Each lab guides you through 4 stages—Baseline Pre-Test, Socratic Diagnosis with 3D Memory Trace, Code Repair, and a Blind Transfer Check.
                     </p>
                   </div>
 
@@ -1043,8 +1042,8 @@ function App() {
                         type="search"
                         value={labSearch}
                         onChange={(e) => setLabSearch(e.target.value)}
-                        placeholder="Search labs or concepts..."
-                        aria-label="Search labs or concepts"
+                        placeholder="Search labs"
+                        aria-label="Search labs"
                         className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:outline-none"
                       />
                     </div>
@@ -1078,19 +1077,19 @@ function App() {
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+                            <span className="text-xs font-medium text-blue-600">
                               {topic.category} · {topic.difficulty}
                             </span>
                             {renderTierBadge(tier)}
                           </div>
-                          <h3 className="mt-2.5 text-lg font-bold text-slate-900">{topic.title}</h3>
+                          <h3 className="mt-2.5 text-lg font-semibold text-slate-900">{topic.title}</h3>
                           <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                             {topic.expectedConcept}
                           </p>
                         </div>
 
                         <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                          <span className="font-mono text-xs text-slate-500">
+                          <span className="font-mono text-xs tabular-nums text-slate-500">
                             {record?.masteryDeltaPct !== undefined
                               ? `Last gain: +${record.masteryDeltaPct}%`
                               : "4 guided stages"}
@@ -1703,20 +1702,20 @@ function App() {
 
                       <div className="mt-5 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3 sm:gap-4">
                         <div>
-                          <div className="text-xs font-medium text-slate-500">Mastery Gain</div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-emerald-600">
+                          <div className="text-xs font-medium text-slate-500">Mastery gain</div>
+                          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-emerald-600">
                             +{masteryReport.masteryDeltaPct}%
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs font-medium text-slate-500">Pre-Test</div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-slate-700">
+                          <div className="text-xs font-medium text-slate-500">Pre-test</div>
+                          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-700">
                             {masteryReport.preScorePct}%
                           </div>
                         </div>
                         <div>
-                          <div className="text-xs font-medium text-slate-500">Post-Test</div>
-                          <div className="mt-1 font-mono text-2xl font-bold text-slate-900">
+                          <div className="text-xs font-medium text-slate-500">Post-test</div>
+                          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">
                             {masteryReport.postScorePct}%
                           </div>
                         </div>
